@@ -1,0 +1,105 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		010000000000000000000001 /* LogicProiPadControllerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000001 /* LogicProiPadControllerApp.swift */; };
+		010000000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000002 /* ContentView.swift */; };
+		010000000000000000000003 /* RelativeFaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000003 /* RelativeFaderView.swift */; };
+		010000000000000000000004 /* RelativeFaderProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000004 /* RelativeFaderProcessor.swift */; };
+		010000000000000000000005 /* MIDIManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000005 /* MIDIManager.swift */; };
+		010000000000000000000006 /* RelativeFaderProcessorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000006 /* RelativeFaderProcessorTests.swift */; };
+		010000000000000000000007 /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 020000000000000000000007 /* XCTest.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		030000000000000000000001 = {isa = PBXContainerItemProxy; containerPortal = 090000000000000000000001 /* Project object */; proxyType = 1; remoteGlobalIDString = 080000000000000000000001; remoteInfo = LogicProiPadController; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		020000000000000000000001 /* LogicProiPadControllerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogicProiPadControllerApp.swift; sourceTree = "<group>"; };
+		020000000000000000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		020000000000000000000003 /* RelativeFaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelativeFaderView.swift; sourceTree = "<group>"; };
+		020000000000000000000004 /* RelativeFaderProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelativeFaderProcessor.swift; sourceTree = "<group>"; };
+		020000000000000000000005 /* MIDIManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MIDIManager.swift; sourceTree = "<group>"; };
+		020000000000000000000006 /* RelativeFaderProcessorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelativeFaderProcessorTests.swift; sourceTree = "<group>"; };
+		020000000000000000000007 /* XCTest.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = XCTest.framework; path = System/Library/Frameworks/XCTest.framework; sourceTree = SDKROOT; };
+		020000000000000000000008 /* LogicProiPadController.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LogicProiPadController.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		020000000000000000000009 /* LogicProiPadControllerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LogicProiPadControllerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		040000000000000000000001 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		040000000000000000000002 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (010000000000000000000007 /* XCTest.framework in Frameworks */,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		050000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				050000000000000000000002 /* LogicProiPadController */,
+				050000000000000000000007 /* LogicProiPadControllerTests */,
+				050000000000000000000008 /* Frameworks */,
+				050000000000000000000009 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		050000000000000000000002 /* LogicProiPadController */ = {isa = PBXGroup; children = (050000000000000000000003 /* App */, 050000000000000000000004 /* Features */, 050000000000000000000006 /* MIDI */,); path = LogicProiPadController; sourceTree = "<group>"; };
+		050000000000000000000003 /* App */ = {isa = PBXGroup; children = (020000000000000000000001, 020000000000000000000002,); path = App; sourceTree = "<group>"; };
+		050000000000000000000004 /* Features */ = {isa = PBXGroup; children = (050000000000000000000005 /* RelativeFader */,); path = Features; sourceTree = "<group>"; };
+		050000000000000000000005 /* RelativeFader */ = {isa = PBXGroup; children = (020000000000000000000003, 020000000000000000000004,); path = RelativeFader; sourceTree = "<group>"; };
+		050000000000000000000006 /* MIDI */ = {isa = PBXGroup; children = (020000000000000000000005,); path = MIDI; sourceTree = "<group>"; };
+		050000000000000000000007 /* LogicProiPadControllerTests */ = {isa = PBXGroup; children = (020000000000000000000006,); path = LogicProiPadControllerTests; sourceTree = "<group>"; };
+		050000000000000000000008 /* Frameworks */ = {isa = PBXGroup; children = (020000000000000000000007,); name = Frameworks; sourceTree = "<group>"; };
+		050000000000000000000009 /* Products */ = {isa = PBXGroup; children = (020000000000000000000008, 020000000000000000000009,); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		080000000000000000000001 /* LogicProiPadController */ = {
+			isa = PBXNativeTarget; buildConfigurationList = 0B000000000000000000000001; buildPhases = (0C000000000000000000000001, 040000000000000000000001, 0D000000000000000000000001,); buildRules = (); dependencies = (); name = LogicProiPadController; productName = LogicProiPadController; productReference = 020000000000000000000008; productType = "com.apple.product-type.application";
+		};
+		080000000000000000000002 /* LogicProiPadControllerTests */ = {
+			isa = PBXNativeTarget; buildConfigurationList = 0B000000000000000000000002; buildPhases = (0C000000000000000000000002, 040000000000000000000002, 0D000000000000000000000002,); buildRules = (); dependencies = (0E000000000000000000000001,); name = LogicProiPadControllerTests; productName = LogicProiPadControllerTests; productReference = 020000000000000000000009; productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		090000000000000000000001 /* Project object */ = {
+			isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; TargetAttributes = {080000000000000000000001 = {CreatedOnToolsVersion = 16.0;}; 080000000000000000000002 = {CreatedOnToolsVersion = 16.0; TestTargetID = 080000000000000000000001;};};}; buildConfigurationList = 0B000000000000000000000003; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base,); mainGroup = 050000000000000000000001; productRefGroup = 050000000000000000000009; projectDirPath = ""; projectRoot = ""; targets = (080000000000000000000001, 080000000000000000000002,);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		0D000000000000000000000001 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		0D000000000000000000000002 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0C000000000000000000000001 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (010000000000000000000001, 010000000000000000000002, 010000000000000000000003, 010000000000000000000004, 010000000000000000000005,); runOnlyForDeploymentPostprocessing = 0; };
+		0C000000000000000000000002 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (010000000000000000000006,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		0E000000000000000000000001 = {isa = PBXTargetDependency; target = 080000000000000000000001; targetProxy = 030000000000000000000001; };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0A000000000000000000000001 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0;}; name = Debug; };
+		0A000000000000000000000002 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0;}; name = Release; };
+		0A000000000000000000000003 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = ""; ENABLE_PREVIEWS = YES; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Logic MIDI Controller"; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music"; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationLandscapeLeft; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; MARKETING_VERSION = 0.1.0; PRODUCT_BUNDLE_IDENTIFIER = com.sungjunkim.LogicProiPadController; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO; SWIFT_EMIT_LOC_STRINGS = YES; SWIFT_STRICT_CONCURRENCY = minimal; TARGETED_DEVICE_FAMILY = 2;}; name = Debug; };
+		0A000000000000000000000004 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = ""; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Logic MIDI Controller"; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music"; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationLandscapeLeft; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; MARKETING_VERSION = 0.1.0; PRODUCT_BUNDLE_IDENTIFIER = com.sungjunkim.LogicProiPadController; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO; SWIFT_EMIT_LOC_STRINGS = YES; SWIFT_STRICT_CONCURRENCY = minimal; TARGETED_DEVICE_FAMILY = 2;}; name = Release; };
+		0A000000000000000000000005 = {isa = XCBuildConfiguration; buildSettings = {BUNDLE_LOADER = "$(TEST_HOST)"; CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = com.sungjunkim.LogicProiPadControllerTests; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 2; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LogicProiPadController.app/LogicProiPadController";}; name = Debug; };
+		0A000000000000000000000006 = {isa = XCBuildConfiguration; buildSettings = {BUNDLE_LOADER = "$(TEST_HOST)"; CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = com.sungjunkim.LogicProiPadControllerTests; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 2; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LogicProiPadController.app/LogicProiPadController";}; name = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0B000000000000000000000001 = {isa = XCConfigurationList; buildConfigurations = (0A000000000000000000000003, 0A000000000000000000000004,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		0B000000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (0A000000000000000000000005, 0A000000000000000000000006,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		0B000000000000000000000003 = {isa = XCConfigurationList; buildConfigurations = (0A000000000000000000000001, 0A000000000000000000000002,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = 090000000000000000000001 /* Project object */;
+}
