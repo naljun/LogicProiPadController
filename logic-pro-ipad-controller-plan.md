@@ -1108,7 +1108,7 @@ Logic Pro 실기 검증과 감도 튜닝은 아직 진행 전이다. 이후 Xcod
 
 ### Phase 0 실제 Logic Pro 검증
 
-상태: 진행 중
+상태: 완료
 
 목표:
 
@@ -1125,3 +1125,13 @@ Logic Pro 실기 검증과 감도 튜닝은 아직 진행 전이다. 이후 Xcod
 1. Network MIDI 지원 코드의 빌드와 단위 테스트가 통과한다.
 2. 별도 검증 문서의 실제 Logic 검증 L01~L09가 모두 통과한다.
 3. 자동화 관찰 결과와 다음 단계 결정이 문서에 기록된다.
+
+검증 결과 (2026-08-05):
+
+- 실제 11형 iPad Pro 3세대(M1), iPadOS 26.6에서 앱 설치 및 실행 성공
+- Wi-Fi Network MIDI를 통해 Logic Pro 12.3에 MIDI 채널 1, CC20 연결 성공
+- Controller Assignment를 상대 모드와 2의 보수 포맷으로 구성
+- 값 워프 방지, 증가·감소 방향, 미세 조절, 속도 감도, 큰 범위 이동, 터치 종료, 백그라운드 안전, 10분 연결 안정성 검증 통과
+- Touch 자동화에서 최초 값 점프 없이 기록되고 손을 뗀 뒤 기록이 멈추는 것을 확인
+- Phase 0에는 별도 touch-on/touch-off 메시지가 필요하지 않은 것으로 판단
+- 상세 결과는 [Phase 0 실제 Logic Pro 검증 계획](docs/phase-0-logic-validation-plan.md)에 기록
