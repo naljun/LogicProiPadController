@@ -1101,3 +1101,27 @@ Logic Pro 실기 검증과 감도 튜닝은 아직 진행 전이다. 이후 Xcod
 
 - Xcode와 명령행 다운로드가 동일한 Simulator 런타임 UUID를 동시에 등록하면서 `SimDiskImageErrorDomain Code 5 (Duplicate)`가 한 번 발생했다.
 - 명령행 다운로드가 정상 완료된 뒤 런타임 등록 상태를 확인했으며, 중복 삭제 없이 정상적으로 시뮬레이터 생성과 테스트가 가능했다.
+
+---
+
+## 21. 다음 작업 목표
+
+### Phase 0 실제 Logic Pro 검증
+
+상태: 진행 중
+
+목표:
+
+- 실제 11형 iPad Pro(M1)와 Logic Pro 12.3을 Wi-Fi Network MIDI로 연결한다.
+- 단일 상대식 페이더의 값 워프 방지, 방향, 정밀도, 속도 감도 및 종료 안전성을 검증한다.
+- 자동화 동작은 관찰 항목으로 기록하고 후속 touch-on/touch-off 구현 필요성을 판단한다.
+
+상세 계획과 검증 기록:
+
+- [Phase 0 실제 Logic Pro 검증 계획](docs/phase-0-logic-validation-plan.md)
+
+완료 조건:
+
+1. Network MIDI 지원 코드의 빌드와 단위 테스트가 통과한다.
+2. 별도 검증 문서의 실제 Logic 검증 L01~L09가 모두 통과한다.
+3. 자동화 관찰 결과와 다음 단계 결정이 문서에 기록된다.
