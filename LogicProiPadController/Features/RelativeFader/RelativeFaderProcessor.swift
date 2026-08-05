@@ -39,56 +39,66 @@ struct RelativeFaderOutput: Equatable {
     let midiDelta: Int
 }
 
-struct RelativeFaderProcessor {
-    private var previousY: Double?
+enum RelativeGestureDirection {
+    case positiveMovementIncreases
+    case negativeMovementIncreases
+
+    var multiplier: Double {
+        switch self {
+        case .positiveMovementIncreases: 1
+        case .negativeMovementIncreases: -1
+        }
+    }
+}
+
+struct RelativeGestureProcessor {
+    private var previousCoordinate: Double?
     private var previousTimestamp: TimeInterval?
     private var remainder = 0.0
 
-    private let slowVelocity = 40.0
-    private let fastVelocity = 900.0
     private let deadZone = 0.15
 
-    mutating func begin(at y: Double, timestamp: TimeInterval) {
-        previousY = y
+    mutating func begin(at coordinate: Double, timestamp: TimeInterval) {
+        previousCoordinate = coordinate
         previousTimestamp = timestamp
         remainder = 0
     }
 
     mutating func move(
-        to y: Double,
+        to coordinate: Double,
         timestamp: TimeInterval,
         sensitivity: Double,
-        profile: AccelerationProfile
+        profile: AccelerationProfile,
+        direction: RelativeGestureDirection
     ) -> RelativeFaderOutput? {
-        guard let previousY, let previousTimestamp else {
-            begin(at: y, timestamp: timestamp)
+        guard let previousCoordinate, let previousTimestamp else {
+            begin(at: coordinate, timestamp: timestamp)
             return nil
         }
 
         let elapsed = max(timestamp - previousTimestamp, 1.0 / 240.0)
-        let deltaY = y - previousY
-        let velocity = abs(deltaY) / elapsed
+        let delta = coordinate - previousCoordinate
+        let velocity = abs(delta) / elapsed
         let speedGain = Self.speedGain(for: velocity, profile: profile)
 
-        self.previousY = y
+        self.previousCoordinate = coordinate
         self.previousTimestamp = timestamp
 
-        guard abs(deltaY) >= deadZone else {
+        guard abs(delta) >= deadZone else {
             return RelativeFaderOutput(
-                deltaY: deltaY,
+                deltaY: delta,
                 velocity: velocity,
                 speedGain: speedGain,
                 midiDelta: 0
             )
         }
 
-        // UIKit/SwiftUI의 Y축은 아래 방향이 양수이므로 위로 움직일 때 증가하도록 반전한다.
-        remainder += -deltaY * sensitivity * speedGain
+        remainder += delta * direction.multiplier * sensitivity * speedGain
         let midiDelta = Int(remainder.rounded(.towardZero))
         remainder -= Double(midiDelta)
 
         return RelativeFaderOutput(
-            deltaY: deltaY,
+            deltaY: delta,
             velocity: velocity,
             speedGain: speedGain,
             midiDelta: midiDelta
@@ -96,7 +106,7 @@ struct RelativeFaderProcessor {
     }
 
     mutating func end() {
-        previousY = nil
+        previousCoordinate = nil
         previousTimestamp = nil
         remainder = 0
     }
@@ -112,5 +122,39 @@ struct RelativeFaderProcessor {
         let smooth = normalized * normalized * (3 - 2 * normalized)
         return profile.minimumGain
             + smooth * (profile.maximumGain - profile.minimumGain)
+    }
+}
+
+struct RelativeFaderProcessor {
+    private var processor = RelativeGestureProcessor()
+
+    mutating func begin(at y: Double, timestamp: TimeInterval) {
+        processor.begin(at: y, timestamp: timestamp)
+    }
+
+    mutating func move(
+        to y: Double,
+        timestamp: TimeInterval,
+        sensitivity: Double,
+        profile: AccelerationProfile
+    ) -> RelativeFaderOutput? {
+        processor.move(
+            to: y,
+            timestamp: timestamp,
+            sensitivity: sensitivity,
+            profile: profile,
+            direction: .negativeMovementIncreases
+        )
+    }
+
+    mutating func end() {
+        processor.end()
+    }
+
+    static func speedGain(
+        for velocity: Double,
+        profile: AccelerationProfile
+    ) -> Double {
+        RelativeGestureProcessor.speedGain(for: velocity, profile: profile)
     }
 }

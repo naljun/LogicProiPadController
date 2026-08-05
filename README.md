@@ -12,8 +12,11 @@ Logic Pro의 현재 값을 덮어쓰지 않고 손가락 이동량만 전송하�
 - Wi-Fi Network MIDI 세션과 Mac 연결 상태 표시
 - 앱 백그라운드 진입 시 Network MIDI 전송 중지
 - CC20 상대값 송신 및 진단값 표시
+- MCU 8채널 페이더 값과 LCD 트랙 이름 수신
+- 채널 선택 후 공용 하단 패드의 좌우 상대 스와이프
+- MCU fader touch와 Bank Left/Right
 
-## Logic Pro 연결
+## CC Lab 연결
 
 1. Mac과 iPad를 같은 Wi-Fi 네트워크에 연결한다.
 2. iPad에서 앱을 실행하고 로컬 네트워크 접근을 허용한다.
@@ -28,6 +31,21 @@ Logic Pro의 현재 값을 덮어쓰지 않고 손가락 이동량만 전송하�
 상세한 실제 기기 검증 절차와 결과는 [Phase 0 Logic 검증 계획](docs/phase-0-logic-validation-plan.md)에 기록한다.
 
 현재 상대값 인코딩은 2의 보수 방식이다. 양수 `1...63`, 음수 `127...65`를 사용한다.
+
+## MCU Mixer 연결
+
+1. Mac과 iPad의 Network MIDI 세션을 연결한다.
+2. 앱에서 `MCU Mixer`를 선택하고 상태가 `Bidirectional`인지 확인한다.
+3. Logic Pro에서 `Control Surfaces > Setup`을 연다.
+4. `New > Install`에서 `Mackie Control`을 찾아 수동으로 추가한다.
+5. 추가한 장치의 MIDI Input과 MIDI Output을 모두 연결된 Network MIDI 포트로 지정한다.
+6. 앱의 8개 카드에 Logic 트랙 이름과 페이더 위치가 표시될 때까지 기다린다.
+7. 조절할 채널 카드를 선택하고 하단 패드를 좌우로 스와이프한다.
+8. Bank Left/Right로 다음 또는 이전 8채널을 불러온다.
+
+MCU Mixer에서는 Controller Assignment를 학습하지 않는다. Network MIDI를 다시 연결한 경우에도 기존 Mackie Control 장치를 그대로 사용한다. Logic 피드백이 오기 전에는 값 워프를 막기 위해 스와이프 조작이 비활성화된다.
+
+상세 구현 범위와 실제 기기 검증 항목은 [Phase 1 MCU 페이더 선택·상대 스와이프 계획](docs/phase-1-mcu-fader-swipe-plan.md)에 기록한다.
 
 ## 개발 환경
 

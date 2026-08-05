@@ -6,29 +6,41 @@ struct ContentView: View {
     @State private var sensitivity: Double = 0.08
     @State private var accelerationProfile: AccelerationProfile = .balanced
     @State private var diagnostic = FaderDiagnostic.empty
+    @State private var appMode = AppMode.mcuMixer
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 20) {
-                networkStatusSection
-                connectionSection
-
-                RelativeFaderView(
-                    sensitivity: sensitivity,
-                    accelerationProfile: accelerationProfile
-                ) { output in
-                    diagnostic = FaderDiagnostic(output: output)
-                    midiManager.sendRelativeCC(
-                        controller: 20,
-                        delta: output.midiDelta
-                    )
+                Picker("Mode", selection: $appMode) {
+                    ForEach(AppMode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
                 }
+                .pickerStyle(.segmented)
 
-                diagnosticSection
-                controlsSection
+                if appMode == .mcuMixer {
+                    MCUMixerView()
+                } else {
+                    networkStatusSection
+                    connectionSection
+
+                    RelativeFaderView(
+                        sensitivity: sensitivity,
+                        accelerationProfile: accelerationProfile
+                    ) { output in
+                        diagnostic = FaderDiagnostic(output: output)
+                        midiManager.sendRelativeCC(
+                            controller: 20,
+                            delta: output.midiDelta
+                        )
+                    }
+
+                    diagnosticSection
+                    controlsSection
+                }
             }
             .padding(24)
-            .navigationTitle("Relative Fader Lab")
+            .navigationTitle(appMode.title)
         }
     }
 
@@ -105,6 +117,20 @@ struct ContentView: View {
                 }
             }
             .pickerStyle(.segmented)
+        }
+    }
+}
+
+private enum AppMode: String, CaseIterable, Identifiable {
+    case mcuMixer
+    case ccLab
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .mcuMixer: "MCU Mixer"
+        case .ccLab: "CC Lab"
         }
     }
 }

@@ -1,0 +1,114 @@
+import Foundation
+
+enum MCUMessage: Equatable {
+    case fader(slot: Int, value: Int)
+    case lcd(offset: Int, bytes: [UInt8])
+}
+
+struct MCUProtocol {
+    static let faderRange = 0...16_383
+    static let lcdPrefix: [UInt8] = [0xF0, 0x00, 0x00, 0x66, 0x14, 0x12]
+
+    static func fader(slot: Int, value: Int) -> [UInt8]? {
+        guard (0..<8).contains(slot), faderRange.contains(value) else { return nil }
+        return [
+            0xE0 | UInt8(slot),
+            UInt8(value & 0x7F),
+            UInt8((value >> 7) & 0x7F)
+        ]
+    }
+
+    static func touch(slot: Int, isTouched: Bool) -> [UInt8]? {
+        guard (0..<8).contains(slot) else { return nil }
+        return [0x90, 0x68 + UInt8(slot), isTouched ? 0x7F : 0x00]
+    }
+
+    static func bank(direction: MCUBankDirection, isPressed: Bool) -> [UInt8] {
+        [0x90, direction.note, isPressed ? 0x7F : 0x00]
+    }
+
+    static func adjustedFaderValue(currentValue: Int, delta: Int) -> Int {
+        min(max(currentValue + delta, faderRange.lowerBound), faderRange.upperBound)
+    }
+}
+
+enum MCUBankDirection: Equatable {
+    case left
+    case right
+
+    var note: UInt8 {
+        switch self {
+        case .left: 0x2E
+        case .right: 0x2F
+        }
+    }
+}
+
+struct MCUMessageParser {
+    private var runningStatus: UInt8?
+    private var dataBytes: [UInt8] = []
+    private var systemExclusiveBytes: [UInt8]?
+
+    mutating func consume(_ bytes: [UInt8]) -> [MCUMessage] {
+        var messages: [MCUMessage] = []
+
+        for byte in bytes {
+            if systemExclusiveBytes != nil {
+                systemExclusiveBytes?.append(byte)
+                if byte == 0xF7 {
+                    if let message = Self.decodeSystemExclusive(systemExclusiveBytes ?? []) {
+                        messages.append(message)
+                    }
+                    systemExclusiveBytes = nil
+                }
+                continue
+            }
+
+            if byte == 0xF0 {
+                systemExclusiveBytes = [byte]
+                runningStatus = nil
+                dataBytes.removeAll(keepingCapacity: true)
+                continue
+            }
+
+            if byte >= 0xF8 {
+                continue
+            }
+
+            if byte & 0x80 != 0 {
+                runningStatus = byte < 0xF0 ? byte : nil
+                dataBytes.removeAll(keepingCapacity: true)
+                continue
+            }
+
+            guard let runningStatus else { continue }
+            dataBytes.append(byte)
+
+            let messageType = runningStatus & 0xF0
+            let requiredCount = (messageType == 0xC0 || messageType == 0xD0) ? 1 : 2
+            guard dataBytes.count == requiredCount else { continue }
+
+            if messageType == 0xE0 {
+                let slot = Int(runningStatus & 0x0F)
+                if slot < 8 {
+                    let value = Int(dataBytes[0]) | (Int(dataBytes[1]) << 7)
+                    messages.append(.fader(slot: slot, value: value))
+                }
+            }
+            dataBytes.removeAll(keepingCapacity: true)
+        }
+
+        return messages
+    }
+
+    private static func decodeSystemExclusive(_ bytes: [UInt8]) -> MCUMessage? {
+        guard bytes.count >= 8,
+              Array(bytes.prefix(MCUProtocol.lcdPrefix.count)) == MCUProtocol.lcdPrefix,
+              bytes.last == 0xF7 else { return nil }
+
+        let offset = Int(bytes[MCUProtocol.lcdPrefix.count])
+        guard offset < 112 else { return nil }
+        let content = Array(bytes.dropFirst(MCUProtocol.lcdPrefix.count + 1).dropLast())
+        return .lcd(offset: offset, bytes: content)
+    }
+}

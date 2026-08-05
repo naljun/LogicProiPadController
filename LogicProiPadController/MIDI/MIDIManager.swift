@@ -13,14 +13,29 @@ final class MIDIManager: ObservableObject {
     @Published var selectedDestinationID: MIDIEndpointRef?
     @Published private(set) var isNetworkSessionEnabled = false
     @Published private(set) var networkConnectionCount = 0
+    @Published private(set) var isMCUInputConnected = false
+    @Published private(set) var mcuState = MCUControllerState()
+    @Published private(set) var lastMCUReceived = "—"
+    @Published private(set) var lastMCUSent = "—"
 
     private var client = MIDIClientRef()
     private var outputPort = MIDIPortRef()
+    private var inputPort = MIDIPortRef()
+    private var connectedInputSource = MIDIEndpointRef()
     private let networkSession = MIDINetworkSession.default()
     private var networkSessionCancellable: AnyCancellable?
+    private var mcuParser = MCUMessageParser()
+    private var touchedMCUSlot: Int?
 
     var selectedDestination: MIDIDestination? {
         destinations.first { $0.id == selectedDestinationID }
+    }
+
+    var isMCUReady: Bool {
+        guard selectedDestinationID == networkSession.destinationEndpoint() else { return false }
+        return networkSession.isEnabled
+            && networkConnectionCount > 0
+            && isMCUInputConnected
     }
 
     init() {
@@ -31,6 +46,24 @@ final class MIDIManager: ObservableObject {
             }
         }
         MIDIOutputPortCreate(client, "Relative Fader Output" as CFString, &outputPort)
+        MIDIInputPortCreateWithBlock(client, "MCU Input" as CFString, &inputPort) {
+            [weak self] packetList, _ in
+            var packet = packetList.pointee.packet
+            var receivedBytes: [UInt8] = []
+
+            for _ in 0..<packetList.pointee.numPackets {
+                let bytes = withUnsafeBytes(of: packet.data) {
+                    Array($0.prefix(Int(packet.length)))
+                }
+                receivedBytes.append(contentsOf: bytes)
+                packet = MIDIPacketNext(&packet).pointee
+            }
+
+            guard !receivedBytes.isEmpty else { return }
+            Task { @MainActor in
+                self?.receiveMCUBytes(receivedBytes)
+            }
+        }
 
         networkSessionCancellable = NotificationCenter.default.publisher(
             for: Notification.Name(MIDINetworkNotificationSessionDidChange)
@@ -47,6 +80,9 @@ final class MIDIManager: ObservableObject {
 
     deinit {
         networkSession.isEnabled = false
+        if inputPort != 0 {
+            MIDIPortDispose(inputPort)
+        }
         if outputPort != 0 {
             MIDIPortDispose(outputPort)
         }
@@ -56,8 +92,14 @@ final class MIDIManager: ObservableObject {
     }
 
     func setNetworkSessionEnabled(_ isEnabled: Bool) {
+        if !isEnabled {
+            endMCUTouch()
+            mcuState.resetForBankChange()
+            mcuParser = MCUMessageParser()
+        }
         networkSession.connectionPolicy = .anyone
         networkSession.isEnabled = isEnabled
+        updateMCUInputConnection()
         refreshNetworkState()
     }
 
@@ -93,10 +135,103 @@ final class MIDIManager: ObservableObject {
         }
     }
 
+    func beginMCUTouch(slot: Int) {
+        guard isMCUReady,
+              mcuState.channels.indices.contains(slot),
+              mcuState.channels[slot].hasFeedback,
+              let bytes = MCUProtocol.touch(slot: slot, isTouched: true) else { return }
+
+        if touchedMCUSlot != slot {
+            endMCUTouch()
+        }
+        touchedMCUSlot = slot
+        sendMCU(bytes, diagnostic: "Touch ON · CH \(slot + 1)")
+    }
+
+    func adjustMCUFader(slot: Int, delta: Int) {
+        guard isMCUReady,
+              delta != 0,
+              mcuState.channels.indices.contains(slot),
+              let currentValue = mcuState.channels[slot].faderValue else { return }
+
+        let newValue = MCUProtocol.adjustedFaderValue(
+            currentValue: currentValue,
+            delta: delta
+        )
+        guard newValue != currentValue,
+              let bytes = MCUProtocol.fader(slot: slot, value: newValue) else { return }
+
+        mcuState.setFaderValue(newValue, slot: slot)
+        sendMCU(bytes, diagnostic: "Fader \(slot + 1) · \(newValue)")
+    }
+
+    func endMCUTouch() {
+        guard let slot = touchedMCUSlot,
+              let bytes = MCUProtocol.touch(slot: slot, isTouched: false) else {
+            touchedMCUSlot = nil
+            return
+        }
+        touchedMCUSlot = nil
+        sendMCU(bytes, diagnostic: "Touch OFF · CH \(slot + 1)")
+    }
+
+    func changeMCUBank(_ direction: MCUBankDirection) {
+        guard isMCUReady else { return }
+        endMCUTouch()
+        sendMCU(
+            MCUProtocol.bank(direction: direction, isPressed: true),
+            diagnostic: direction == .left ? "Bank Left" : "Bank Right"
+        )
+        sendMCU(
+            MCUProtocol.bank(direction: direction, isPressed: false),
+            diagnostic: direction == .left ? "Bank Left" : "Bank Right"
+        )
+        mcuState.resetForBankChange()
+    }
+
     private func refreshNetworkState() {
         isNetworkSessionEnabled = networkSession.isEnabled
         networkConnectionCount = networkSession.connections().count
+        updateMCUInputConnection()
         refreshDestinations()
+    }
+
+    private func updateMCUInputConnection() {
+        guard inputPort != 0 else { return }
+        let source = networkSession.sourceEndpoint()
+
+        if connectedInputSource != 0, (!networkSession.isEnabled || connectedInputSource != source) {
+            MIDIPortDisconnectSource(inputPort, connectedInputSource)
+            connectedInputSource = 0
+        }
+
+        if networkSession.isEnabled, source != 0, connectedInputSource == 0 {
+            let status = MIDIPortConnectSource(inputPort, source, nil)
+            if status == noErr {
+                connectedInputSource = source
+            }
+        }
+        isMCUInputConnected = connectedInputSource != 0
+    }
+
+    private func receiveMCUBytes(_ bytes: [UInt8]) {
+        let messages = mcuParser.consume(bytes)
+        for message in messages {
+            mcuState.apply(message)
+            switch message {
+            case let .fader(slot, value):
+                lastMCUReceived = "Fader \(slot + 1) · \(value)"
+            case let .lcd(offset, bytes):
+                lastMCUReceived = "LCD \(offset) · \(bytes.count) bytes"
+            }
+        }
+    }
+
+    private func sendMCU(_ bytes: [UInt8], diagnostic: String) {
+        guard let destination = selectedDestinationID,
+              destination != networkSession.destinationEndpoint() || networkSession.isEnabled else { return }
+        send(bytes: bytes, to: destination)
+        lastMCUSent = diagnostic
     }
 
     private func sendCC(
@@ -104,9 +239,13 @@ final class MIDIManager: ObservableObject {
         value: UInt8,
         to destination: MIDIEndpointRef
     ) {
+        let bytes: [UInt8] = [0xB0, controller, value]
+        send(bytes: bytes, to: destination)
+    }
+
+    private func send(bytes: [UInt8], to destination: MIDIEndpointRef) {
         var packetList = MIDIPacketList()
         let packet = MIDIPacketListInit(&packetList)
-        let bytes: [UInt8] = [0xB0, controller, value]
 
         bytes.withUnsafeBufferPointer { buffer in
             guard let baseAddress = buffer.baseAddress else { return }

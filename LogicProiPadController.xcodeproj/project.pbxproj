@@ -15,6 +15,10 @@
 		010000000000000000000007 /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 020000000000000000000007 /* XCTest.framework */; };
 		010000000000000000000008 /* RelativeMIDIEncoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000000A /* RelativeMIDIEncoder.swift */; };
 		010000000000000000000009 /* RelativeMIDIEncoderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000000B /* RelativeMIDIEncoderTests.swift */; };
+		01000000000000000000000A /* MCUProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000000C /* MCUProtocol.swift */; };
+		01000000000000000000000B /* MCUControllerState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000000D /* MCUControllerState.swift */; };
+		01000000000000000000000C /* MCUMixerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000000E /* MCUMixerView.swift */; };
+		01000000000000000000000D /* MCUProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000000F /* MCUProtocolTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -33,6 +37,10 @@
 		020000000000000000000009 /* LogicProiPadControllerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LogicProiPadControllerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		02000000000000000000000A /* RelativeMIDIEncoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelativeMIDIEncoder.swift; sourceTree = "<group>"; };
 		02000000000000000000000B /* RelativeMIDIEncoderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelativeMIDIEncoderTests.swift; sourceTree = "<group>"; };
+		02000000000000000000000C /* MCUProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCUProtocol.swift; sourceTree = "<group>"; };
+		02000000000000000000000D /* MCUControllerState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCUControllerState.swift; sourceTree = "<group>"; };
+		02000000000000000000000E /* MCUMixerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCUMixerView.swift; sourceTree = "<group>"; };
+		02000000000000000000000F /* MCUProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCUProtocolTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -53,12 +61,13 @@
 		};
 		050000000000000000000002 /* LogicProiPadController */ = {isa = PBXGroup; children = (050000000000000000000003 /* App */, 050000000000000000000004 /* Features */, 050000000000000000000006 /* MIDI */,); path = LogicProiPadController; sourceTree = "<group>"; };
 		050000000000000000000003 /* App */ = {isa = PBXGroup; children = (020000000000000000000001, 020000000000000000000002,); path = App; sourceTree = "<group>"; };
-		050000000000000000000004 /* Features */ = {isa = PBXGroup; children = (050000000000000000000005 /* RelativeFader */,); path = Features; sourceTree = "<group>"; };
+		050000000000000000000004 /* Features */ = {isa = PBXGroup; children = (050000000000000000000005 /* RelativeFader */, 05000000000000000000000A /* MCUMixer */,); path = Features; sourceTree = "<group>"; };
 		050000000000000000000005 /* RelativeFader */ = {isa = PBXGroup; children = (020000000000000000000003, 020000000000000000000004,); path = RelativeFader; sourceTree = "<group>"; };
-		050000000000000000000006 /* MIDI */ = {isa = PBXGroup; children = (020000000000000000000005, 02000000000000000000000A,); path = MIDI; sourceTree = "<group>"; };
-		050000000000000000000007 /* LogicProiPadControllerTests */ = {isa = PBXGroup; children = (020000000000000000000006, 02000000000000000000000B,); path = LogicProiPadControllerTests; sourceTree = "<group>"; };
+		050000000000000000000006 /* MIDI */ = {isa = PBXGroup; children = (020000000000000000000005, 02000000000000000000000A, 02000000000000000000000C, 02000000000000000000000D,); path = MIDI; sourceTree = "<group>"; };
+		050000000000000000000007 /* LogicProiPadControllerTests */ = {isa = PBXGroup; children = (020000000000000000000006, 02000000000000000000000B, 02000000000000000000000F,); path = LogicProiPadControllerTests; sourceTree = "<group>"; };
 		050000000000000000000008 /* Frameworks */ = {isa = PBXGroup; children = (020000000000000000000007,); name = Frameworks; sourceTree = "<group>"; };
 		050000000000000000000009 /* Products */ = {isa = PBXGroup; children = (020000000000000000000008, 020000000000000000000009,); name = Products; sourceTree = "<group>"; };
+		05000000000000000000000A /* MCUMixer */ = {isa = PBXGroup; children = (02000000000000000000000E,); path = MCUMixer; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -82,8 +91,8 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		0C000000000000000000000001 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (010000000000000000000001, 010000000000000000000002, 010000000000000000000003, 010000000000000000000004, 010000000000000000000005, 010000000000000000000008,); runOnlyForDeploymentPostprocessing = 0; };
-		0C000000000000000000000002 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (010000000000000000000006, 010000000000000000000009,); runOnlyForDeploymentPostprocessing = 0; };
+		0C000000000000000000000001 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (010000000000000000000001, 010000000000000000000002, 010000000000000000000003, 010000000000000000000004, 010000000000000000000005, 010000000000000000000008, 01000000000000000000000A, 01000000000000000000000B, 01000000000000000000000C,); runOnlyForDeploymentPostprocessing = 0; };
+		0C000000000000000000000002 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (010000000000000000000006, 010000000000000000000009, 01000000000000000000000D,); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
