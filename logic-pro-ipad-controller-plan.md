@@ -1052,4 +1052,43 @@ Logic에서 받은 값과 사용자가 만든 임시 변화량을 구분한다. 
 - delta, velocity, gain, MIDI 변화량 진단 표시 구현
 - 상대식 계산 단위 테스트 추가
 
-Logic Pro 실기 검증과 감도 튜닝은 아직 진행 전이다. 현재 개발 환경에는 전체 Xcode가 없어 iPad 앱 빌드 및 시뮬레이터 테스트도 추후 확인해야 한다.
+Logic Pro 실기 검증과 감도 튜닝은 아직 진행 전이다. 이후 Xcode가 설치되어 빌드 검증을 시작했다.
+
+---
+
+## 20. 현재 작업 목표
+
+### Phase 0 빌드 및 자동 테스트 검증
+
+상태: 진행 중
+
+목표:
+
+- 기존 단일 상대식 페이더 프로토타입을 Xcode에서 빌드 가능한 상태로 만든다.
+- 상대값 계산 단위 테스트를 iPad 시뮬레이터에서 실행한다.
+- 발견된 컴파일 또는 프로젝트 구성 오류를 최소 범위로 수정한다.
+
+완료 조건:
+
+1. `LogicProiPadController` 앱의 iPad 시뮬레이터 빌드가 성공한다.
+2. `LogicProiPadControllerTests`의 모든 단위 테스트가 통과한다.
+3. 검증에 사용한 Xcode 버전과 결과를 이 문서에 기록한다.
+
+범위 제외:
+
+- Logic Pro와 실제 MIDI 연결 검증
+- 감도 수치 튜닝
+- 8채널 페이더 확장
+
+검증 기록 (2026-08-05):
+
+- Xcode 26.6 (`17F113`) 사용
+- iPad Simulator SDK 26.5 대상 앱 빌드 성공
+- Debug 구성에 `ENABLE_TESTABILITY = YES`, `SWIFT_OPTIMIZATION_LEVEL = -Onone` 추가
+- 앱과 단위 테스트 번들의 `build-for-testing` 성공
+- 사용 가능한 Simulator 장치가 없어 단위 테스트 실행은 대기 중
+
+남은 완료 조건:
+
+- iOS Simulator 런타임 및 iPad 장치 준비
+- 단위 테스트 4개 실행 및 통과 확인
