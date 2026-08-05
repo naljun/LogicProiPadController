@@ -58,6 +58,17 @@ final class MCUProtocolTests: XCTestCase {
         XCTAssertNil(MCUProtocol.select(slot: 8, isPressed: true))
     }
 
+    func testRelativePanEncoding() {
+        XCTAssertEqual(MCUProtocol.pan(slot: 0, delta: 1), [[0xB0, 0x10, 0x01]])
+        XCTAssertEqual(MCUProtocol.pan(slot: 7, delta: -1), [[0xB0, 0x17, 0x41]])
+        XCTAssertEqual(MCUProtocol.pan(slot: 2, delta: 64), [
+            [0xB0, 0x12, 0x3F],
+            [0xB0, 0x12, 0x01]
+        ])
+        XCTAssertTrue(MCUProtocol.pan(slot: 8, delta: 1).isEmpty)
+        XCTAssertTrue(MCUProtocol.pan(slot: 0, delta: 0).isEmpty)
+    }
+
     func testRelativeFaderAdjustmentIsClamped() {
         XCTAssertEqual(MCUProtocol.adjustedFaderValue(currentValue: 100, delta: 25), 125)
         XCTAssertEqual(MCUProtocol.adjustedFaderValue(currentValue: 10, delta: -100), 0)
@@ -72,6 +83,17 @@ final class MCUProtocolTests: XCTestCase {
         XCTAssertEqual(messages, [
             .fader(slot: 0, value: 0),
             .fader(slot: 0, value: 16_383)
+        ])
+    }
+
+    func testPanRingFeedbackParsing() {
+        var parser = MCUMessageParser()
+
+        let messages = parser.consume([0xB0, 0x30, 0x16, 0x37, 0x2B])
+
+        XCTAssertEqual(messages, [
+            .pan(slot: 0, position: 6),
+            .pan(slot: 7, position: 11)
         ])
     }
 
@@ -98,10 +120,12 @@ final class MCUControllerStateTests: XCTestCase {
         var state = MCUControllerState()
 
         state.apply(.fader(slot: 0, value: 12_345))
+        state.apply(.pan(slot: 0, position: 6))
         state.apply(.lcd(offset: 0, bytes: Array("Track 1".utf8)))
         state.apply(.lcd(offset: 56, bytes: Array("-6.0dB ".utf8)))
 
         XCTAssertEqual(state.channels[0].faderValue, 12_345)
+        XCTAssertEqual(state.channels[0].panPosition, 6)
         XCTAssertEqual(state.channels[0].trackName, "Track 1")
         XCTAssertEqual(state.channels[0].displayText, "-6.0dB")
     }
@@ -109,13 +133,50 @@ final class MCUControllerStateTests: XCTestCase {
     func testBankChangeClearsStaleFeedback() {
         var state = MCUControllerState()
         state.apply(.fader(slot: 0, value: 8_192))
+        state.apply(.pan(slot: 0, position: 4))
         state.apply(.lcd(offset: 0, bytes: Array("Track 1".utf8)))
 
         state.resetForBankChange()
 
         XCTAssertFalse(state.channels[0].hasFeedback)
+        XCTAssertFalse(state.channels[0].hasPanFeedback)
         XCTAssertEqual(state.channels[0].trackName, "")
         XCTAssertEqual(state.channels[0].displayText, "")
+    }
+}
+
+final class MCUControlSelectionTests: XCTestCase {
+    func testOrdinaryPressSelectsOnlyTarget() {
+        var selection = MCUControlSelection()
+
+        XCTAssertTrue(selection.beginPress(.pan(slot: 2)))
+        selection.endPress(.pan(slot: 2))
+
+        XCTAssertEqual(selection.selectedTargets, [.pan(slot: 2)])
+    }
+
+    func testHeldSameKindPressTogglesGroupMembership() {
+        var selection = MCUControlSelection()
+
+        XCTAssertTrue(selection.beginPress(.volume(slot: 0)))
+        XCTAssertTrue(selection.beginPress(.volume(slot: 2)))
+        selection.endPress(.volume(slot: 2))
+        XCTAssertEqual(selection.selectedTargets, [.volume(slot: 0), .volume(slot: 2)])
+
+        XCTAssertTrue(selection.beginPress(.volume(slot: 2)))
+        selection.endPress(.volume(slot: 2))
+        selection.endPress(.volume(slot: 0))
+        XCTAssertEqual(selection.selectedTargets, [.volume(slot: 0)])
+    }
+
+    func testHeldDifferentKindPressIsRejected() {
+        var selection = MCUControlSelection()
+
+        XCTAssertTrue(selection.beginPress(.pan(slot: 0)))
+        XCTAssertFalse(selection.beginPress(.volume(slot: 1)))
+
+        XCTAssertEqual(selection.selectedTargets, [.pan(slot: 0)])
+        XCTAssertEqual(selection.heldTargets, [.pan(slot: 0)])
     }
 }
 

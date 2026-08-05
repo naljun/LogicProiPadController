@@ -15,6 +15,8 @@ Logic Pro의 현재 값을 덮어쓰지 않고 손가락 이동량만 전송하�
 - MCU 8채널 페이더 값과 LCD 트랙 이름 수신
 - 채널 선택 후 공용 하단 패드의 좌우 상대 스와이프
 - MCU fader touch와 Bank Left/Right
+- MCU PAN 상대 스와이프와 V-Pot ring 피드백
+- 같은 종류의 PAN 또는 볼륨 다중 선택·그룹 상대 조작
 
 ## CC Lab 연결
 
@@ -47,6 +49,8 @@ Logic Pro의 현재 값을 덮어쓰지 않고 손가락 이동량만 전송하�
 MCU Mixer에서는 Controller Assignment를 학습하지 않는다. Network MIDI를 다시 연결한 경우에도 기존 Mackie Control 장치를 그대로 사용한다. Logic 피드백이 오기 전에는 값 워프를 막기 위해 스와이프 조작이 비활성화된다.
 
 상세 구현 범위와 실제 기기 검증 항목은 [Phase 1 MCU 페이더 선택·상대 스와이프 계획](docs/phase-1-mcu-fader-swipe-plan.md)에 기록한다.
+
+PAN·그룹 컨트롤의 구현 범위와 검증 항목은 [Phase 2 PAN·그룹 상대 컨트롤 계획](docs/phase-2-pan-group-control-plan.md)에 기록한다. 일반 탭은 해당 카드 하나를 선택한다. 한 카드를 계속 누른 상태에서 같은 종류의 다른 카드를 탭하면 그룹에 추가하거나 그룹에서 제거한다.
 
 ## 개발 환경
 

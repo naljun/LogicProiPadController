@@ -3,7 +3,7 @@ import SwiftUI
 
 struct MCUMixerView: View {
     @EnvironmentObject private var midiManager: MIDIManager
-    @State private var selectedControlTarget = MCUControlTarget.volume(slot: 0)
+    @State private var controlSelection = MCUControlSelection()
     @State private var sensitivity = 12.0
     @State private var accelerationProfile = AccelerationProfile.balanced
 
@@ -63,19 +63,14 @@ struct MCUMixerView: View {
     private var channelGrid: some View {
         HStack(spacing: 10) {
             ForEach(midiManager.mcuState.channels) { channel in
-                Button {
-                    midiManager.endMCUTouch()
-                    selectedControlTarget = .volume(slot: channel.slot)
-                    midiManager.selectMCUChannel(slot: channel.slot)
-                } label: {
-                    MCUChannelCard(
-                        channel: channel,
-                        isSelected: selectedControlTarget == .volume(slot: channel.slot)
-                    )
-                }
-                .buttonStyle(.plain)
+                MCUChannelStrip(
+                    channel: channel,
+                    selectedControlTargets: controlSelection.selectedTargets,
+                    onPressBegan: beginCardPress,
+                    onPressEnded: endCardPress
+                )
                 .accessibilityLabel(channel.trackName.isEmpty ? "Channel \(channel.slot + 1)" : channel.trackName)
-                .accessibilityHint("Select this channel for relative swipe control")
+                .accessibilityHint("Select pan or volume for relative swipe control")
             }
         }
         .frame(maxHeight: .infinity)
@@ -90,7 +85,7 @@ struct MCUMixerView: View {
             }
 
             Spacer()
-            Text("Select a channel, then swipe below")
+            Text("Select a control, then swipe below")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Spacer()
@@ -106,20 +101,73 @@ struct MCUMixerView: View {
 
     private var swipePad: some View {
         MCURelativeSwipePad(
-            channel: midiManager.mcuState.channels[selectedControlTarget.slot],
+            title: swipePadTitle,
+            isEnabled: selectedTargetsHaveFeedback,
+            waitingText: swipePadWaitingText,
             sensitivity: sensitivity,
             accelerationProfile: accelerationProfile,
             onTouchBegan: {
-                midiManager.beginMCUTouch(slot: selectedControlTarget.slot)
+                if selectedControlKind == .volume {
+                    midiManager.beginMCUTouch(slots: selectedSlots)
+                }
             },
             onDelta: { delta in
-                midiManager.adjustMCUFader(slot: selectedControlTarget.slot, delta: delta)
+                switch selectedControlKind {
+                case .pan:
+                    midiManager.adjustMCUPans(slots: selectedSlots, delta: delta)
+                case .volume:
+                    midiManager.adjustMCUFaders(slots: selectedSlots, delta: delta)
+                case nil:
+                    break
+                }
             },
             onTouchEnded: {
                 midiManager.endMCUTouch()
             }
         )
         .frame(minHeight: 150)
+    }
+
+    private var selectedControlKind: MCUControlKind? {
+        controlSelection.selectedTargets.first?.kind
+    }
+
+    private var selectedSlots: Set<Int> {
+        Set(controlSelection.selectedTargets.map(\.slot))
+    }
+
+    private var selectedTargetsHaveFeedback: Bool {
+        selectedSlots.contains { slot in
+            guard midiManager.mcuState.channels.indices.contains(slot) else { return false }
+            let channel = midiManager.mcuState.channels[slot]
+            return selectedControlKind == .pan ? channel.hasPanFeedback : channel.hasFeedback
+        }
+    }
+
+    private var swipePadTitle: String {
+        let control = selectedControlKind == .pan ? "Pan" : "Volume"
+        if selectedSlots.count > 1 {
+            return "\(selectedSlots.count) Channels · \(control)"
+        }
+        guard let slot = selectedSlots.first else { return "Select a control" }
+        let channel = midiManager.mcuState.channels[slot]
+        let name = channel.trackName.isEmpty ? "Channel \(slot + 1)" : channel.trackName
+        return "\(name) · \(control)"
+    }
+
+    private var swipePadWaitingText: String {
+        selectedControlKind == .pan ? "Waiting for Logic pan feedback" : "Waiting for Logic fader feedback"
+    }
+
+    private func beginCardPress(_ target: MCUControlTarget) {
+        midiManager.endMCUTouch()
+
+        guard controlSelection.beginPress(target) else { return }
+        midiManager.selectMCUChannel(slot: target.slot)
+    }
+
+    private func endCardPress(_ target: MCUControlTarget) {
+        controlSelection.endPress(target)
     }
 
     private var controlsSection: some View {
@@ -149,21 +197,73 @@ struct MCUMixerView: View {
     }
 }
 
-private struct MCUChannelCard: View {
+private struct MCUChannelStrip: View {
     let channel: MCUChannelState
-    let isSelected: Bool
+    let selectedControlTargets: Set<MCUControlTarget>
+    let onPressBegan: (MCUControlTarget) -> Void
+    let onPressEnded: (MCUControlTarget) -> Void
 
     var body: some View {
         VStack(spacing: 8) {
+            MCUPanCard(channel: channel)
+                .frame(height: 76)
+                .mcuControlPress(
+                    target: .pan(slot: channel.slot),
+                    isSelected: selectedControlTargets.contains(.pan(slot: channel.slot)),
+                    onBegan: onPressBegan,
+                    onEnded: onPressEnded
+                )
+
+            MCUVolumeCard(channel: channel)
+                .mcuControlPress(
+                    target: .volume(slot: channel.slot),
+                    isSelected: selectedControlTargets.contains(.volume(slot: channel.slot)),
+                    onBegan: onPressBegan,
+                    onEnded: onPressEnded
+                )
+
             Text(channel.trackName.isEmpty ? "CH \(channel.slot + 1)" : channel.trackName)
                 .font(.headline)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
 
+private struct MCUPanCard: View {
+    let channel: MCUChannelState
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text("PAN")
+                .font(.caption.weight(.semibold))
+            HStack(spacing: 5) {
+                Text("L")
+                Circle()
+                    .fill(channel.hasPanFeedback ? Color.orange : Color.gray)
+                    .frame(width: 14, height: 14)
+                    .offset(x: panOffset)
+                Text("R")
+            }
+            .font(.caption2)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var panOffset: CGFloat {
+        CGFloat((Double(channel.panPosition ?? 6) / 11.0) - 0.5) * 28
+    }
+}
+
+private struct MCUVolumeCard: View {
+    let channel: MCUChannelState
+
+    var body: some View {
+        VStack(spacing: 8) {
             GeometryReader { geometry in
                 ZStack(alignment: .bottom) {
-                    Capsule()
-                        .fill(.secondary.opacity(0.15))
+                    Capsule().fill(.secondary.opacity(0.15))
                     Capsule()
                         .fill(channel.hasFeedback ? Color.indigo : Color.gray)
                         .frame(height: geometry.size.height * channel.normalizedFaderValue)
@@ -177,20 +277,69 @@ private struct MCUChannelCard: View {
                 .minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.vertical, 12)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(isSelected ? Color.indigo.opacity(0.18) : Color.secondary.opacity(0.08))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(isSelected ? Color.indigo : Color.clear, lineWidth: 3)
-        )
+    }
+}
+
+private extension View {
+    func mcuControlPress(
+        target: MCUControlTarget,
+        isSelected: Bool,
+        onBegan: @escaping (MCUControlTarget) -> Void,
+        onEnded: @escaping (MCUControlTarget) -> Void
+    ) -> some View {
+        modifier(MCUControlPressModifier(
+            target: target,
+            isSelected: isSelected,
+            onBegan: onBegan,
+            onEnded: onEnded
+        ))
+    }
+}
+
+private struct MCUControlPressModifier: ViewModifier {
+    let target: MCUControlTarget
+    let isSelected: Bool
+    let onBegan: (MCUControlTarget) -> Void
+    let onEnded: (MCUControlTarget) -> Void
+    @State private var isPressing = false
+
+    func body(content: Content) -> some View {
+        content
+            .padding(8)
+            .background(
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(isSelected ? Color.indigo.opacity(0.18) : Color.secondary.opacity(0.08))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14)
+                    .stroke(isSelected ? Color.indigo : Color.clear, lineWidth: 3)
+            )
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { _ in
+                        guard !isPressing else { return }
+                        isPressing = true
+                        onBegan(target)
+                    }
+                    .onEnded { _ in
+                        finishPress()
+                    }
+            )
+            .onDisappear { finishPress() }
+    }
+
+    private func finishPress() {
+        guard isPressing else { return }
+        isPressing = false
+        onEnded(target)
     }
 }
 
 private struct MCURelativeSwipePad: View {
-    let channel: MCUChannelState
+    let title: String
+    let isEnabled: Bool
+    let waitingText: String
     let sensitivity: Double
     let accelerationProfile: AccelerationProfile
     let onTouchBegan: () -> Void
@@ -216,7 +365,7 @@ private struct MCURelativeSwipePad: View {
                     .font(.system(size: 34, weight: .medium))
                 Text(title)
                     .font(.title3.weight(.semibold))
-                Text(channel.hasFeedback ? "Left decrease · Right increase" : "Waiting for Logic fader feedback")
+                Text(isEnabled ? "Left decrease · Right increase" : waitingText)
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.75))
             }
@@ -226,7 +375,7 @@ private struct MCURelativeSwipePad: View {
         .gesture(
             DragGesture(minimumDistance: 0, coordinateSpace: .local)
                 .onChanged { value in
-                    guard channel.hasFeedback else { return }
+                    guard isEnabled else { return }
                     let timestamp = ProcessInfo.processInfo.systemUptime
 
                     if !isTouching {
@@ -255,11 +404,6 @@ private struct MCURelativeSwipePad: View {
         }
         .accessibilityLabel("Relative MCU swipe pad")
         .accessibilityHint("Swipe left or right to adjust the selected channel")
-    }
-
-    private var title: String {
-        let name = channel.trackName.isEmpty ? "Channel \(channel.slot + 1)" : channel.trackName
-        return isTouching ? "Adjusting \(name)" : "\(name) Volume"
     }
 
     private func finishTouch() {

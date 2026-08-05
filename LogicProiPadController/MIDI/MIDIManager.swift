@@ -49,7 +49,7 @@ final class MIDIManager: ObservableObject {
     private let networkSession = MIDINetworkSession.default()
     private var networkSessionCancellable: AnyCancellable?
     private var mcuParser = MCUMessageParser()
-    private var touchedMCUSlot: Int?
+    private var touchedMCUSlots: Set<Int> = []
 
     var selectedDestination: MIDIDestination? {
         destinations.first { $0.id == selectedDestinationID }
@@ -150,17 +150,15 @@ final class MIDIManager: ObservableObject {
         }
     }
 
-    func beginMCUTouch(slot: Int) {
-        guard isMCUReady,
-              mcuState.channels.indices.contains(slot),
-              mcuState.channels[slot].hasFeedback,
-              let bytes = MCUProtocol.touch(slot: slot, isTouched: true) else { return }
+    func beginMCUTouch(slots: Set<Int>) {
+        guard isMCUReady else { return }
+        endMCUTouch()
 
-        if touchedMCUSlot != slot {
-            endMCUTouch()
+        for slot in slots.sorted() where mcuState.channels.indices.contains(slot) && mcuState.channels[slot].hasFeedback {
+            guard let bytes = MCUProtocol.touch(slot: slot, isTouched: true) else { continue }
+            touchedMCUSlots.insert(slot)
+            sendMCU(bytes, diagnostic: "Touch ON · CH \(slot + 1)")
         }
-        touchedMCUSlot = slot
-        sendMCU(bytes, diagnostic: "Touch ON · CH \(slot + 1)")
     }
 
     func selectMCUChannel(slot: Int) {
@@ -190,14 +188,28 @@ final class MIDIManager: ObservableObject {
         sendMCU(bytes, diagnostic: "Fader \(slot + 1) · \(newValue)")
     }
 
-    func endMCUTouch() {
-        guard let slot = touchedMCUSlot,
-              let bytes = MCUProtocol.touch(slot: slot, isTouched: false) else {
-            touchedMCUSlot = nil
-            return
+    func adjustMCUFaders(slots: Set<Int>, delta: Int) {
+        for slot in slots.sorted() {
+            adjustMCUFader(slot: slot, delta: delta)
         }
-        touchedMCUSlot = nil
-        sendMCU(bytes, diagnostic: "Touch OFF · CH \(slot + 1)")
+    }
+
+    func adjustMCUPans(slots: Set<Int>, delta: Int) {
+        guard isMCUReady, delta != 0 else { return }
+        for slot in slots.sorted() where mcuState.channels.indices.contains(slot) && mcuState.channels[slot].hasPanFeedback {
+            for bytes in MCUProtocol.pan(slot: slot, delta: delta) {
+                sendMCU(bytes, diagnostic: "Pan \(slot + 1) · \(delta)")
+            }
+        }
+    }
+
+    func endMCUTouch() {
+        let slots = touchedMCUSlots
+        touchedMCUSlots.removeAll()
+        for slot in slots.sorted() {
+            guard let bytes = MCUProtocol.touch(slot: slot, isTouched: false) else { continue }
+            sendMCU(bytes, diagnostic: "Touch OFF · CH \(slot + 1)")
+        }
     }
 
     func changeMCUBank(_ direction: MCUBankDirection) {
@@ -246,6 +258,8 @@ final class MIDIManager: ObservableObject {
             switch message {
             case let .fader(slot, value):
                 lastMCUReceived = "Fader \(slot + 1) · \(value)"
+            case let .pan(slot, position):
+                lastMCUReceived = "Pan \(slot + 1) · \(position)"
             case let .lcd(offset, bytes):
                 lastMCUReceived = "LCD \(offset) · \(bytes.count) bytes"
             }

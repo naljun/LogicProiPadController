@@ -2,6 +2,7 @@ import Foundation
 
 enum MCUMessage: Equatable {
     case fader(slot: Int, value: Int)
+    case pan(slot: Int, position: Int)
     case lcd(offset: Int, bytes: [UInt8])
 }
 
@@ -26,6 +27,20 @@ struct MCUProtocol {
     static func select(slot: Int, isPressed: Bool) -> [UInt8]? {
         guard (0..<8).contains(slot) else { return nil }
         return [0x90, 0x18 + UInt8(slot), isPressed ? 0x7F : 0x00]
+    }
+
+    static func pan(slot: Int, delta: Int) -> [[UInt8]] {
+        guard (0..<8).contains(slot), delta != 0 else { return [] }
+
+        var remaining = abs(delta)
+        var messages: [[UInt8]] = []
+        while remaining > 0 {
+            let step = min(remaining, 0x3F)
+            let value = UInt8(step) | (delta < 0 ? 0x40 : 0x00)
+            messages.append([0xB0, 0x10 + UInt8(slot), value])
+            remaining -= step
+        }
+        return messages
     }
 
     static func bank(direction: MCUBankDirection, isPressed: Bool) -> [UInt8] {
@@ -99,6 +114,10 @@ struct MCUMessageParser {
                     let value = Int(dataBytes[0]) | (Int(dataBytes[1]) << 7)
                     messages.append(.fader(slot: slot, value: value))
                 }
+            } else if messageType == 0xB0,
+                      (0x30...0x37).contains(dataBytes[0]) {
+                let slot = Int(dataBytes[0] - 0x30)
+                messages.append(.pan(slot: slot, position: Int(dataBytes[1] & 0x0F)))
             }
             dataBytes.removeAll(keepingCapacity: true)
         }
