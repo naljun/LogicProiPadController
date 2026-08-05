@@ -104,6 +104,7 @@ struct MCUMixerView: View {
             title: swipePadTitle,
             isEnabled: selectedTargetsHaveFeedback,
             waitingText: swipePadWaitingText,
+            controlKind: selectedControlKind ?? .volume,
             sensitivity: sensitivity,
             accelerationProfile: accelerationProfile,
             onTouchBegan: {
@@ -340,6 +341,7 @@ private struct MCURelativeSwipePad: View {
     let title: String
     let isEnabled: Bool
     let waitingText: String
+    let controlKind: MCUControlKind
     let sensitivity: Double
     let accelerationProfile: AccelerationProfile
     let onTouchBegan: () -> Void
@@ -347,58 +349,65 @@ private struct MCURelativeSwipePad: View {
     let onTouchEnded: () -> Void
 
     @State private var processor = RelativeGestureProcessor()
+    @State private var panScaler = RelativeRangeScaler()
     @State private var isTouching = false
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 22)
-                .fill(
-                    LinearGradient(
-                        colors: [.indigo.opacity(0.82), .blue.opacity(0.52)],
-                        startPoint: .leading,
-                        endPoint: .trailing
+        GeometryReader { geometry in
+            ZStack {
+                RoundedRectangle(cornerRadius: 22)
+                    .fill(
+                        LinearGradient(
+                            colors: [.indigo.opacity(0.82), .blue.opacity(0.52)],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
                     )
-                )
 
-            VStack(spacing: 8) {
-                Image(systemName: "arrow.left.and.right")
-                    .font(.system(size: 34, weight: .medium))
-                Text(title)
-                    .font(.title3.weight(.semibold))
-                Text(isEnabled ? "Left decrease · Right increase" : waitingText)
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.75))
+                VStack(spacing: 8) {
+                    Image(systemName: "arrow.left.and.right")
+                        .font(.system(size: 34, weight: .medium))
+                    Text(title)
+                        .font(.title3.weight(.semibold))
+                    Text(isEnabled ? "Left decrease · Right increase" : waitingText)
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.75))
+                }
+                .foregroundStyle(.white)
             }
-            .foregroundStyle(.white)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0, coordinateSpace: .local)
+                    .onChanged { value in
+                        guard isEnabled else { return }
+                        let timestamp = ProcessInfo.processInfo.systemUptime
+
+                        if !isTouching {
+                            isTouching = true
+                            processor.begin(at: value.location.x, timestamp: timestamp)
+                            panScaler.reset()
+                            onTouchBegan()
+                            return
+                        }
+
+                        if let output = processor.move(
+                            to: value.location.x,
+                            timestamp: timestamp,
+                            sensitivity: sensitivity,
+                            profile: accelerationProfile,
+                            direction: .positiveMovementIncreases
+                        ) {
+                            let delta = controlKind == .pan
+                                ? panScaler.scale(delta: output.deltaY, extent: geometry.size.width, range: 127)
+                                : output.midiDelta
+                            onDelta(delta)
+                        }
+                    }
+                    .onEnded { _ in
+                        finishTouch()
+                    }
+            )
         }
-        .contentShape(Rectangle())
-        .gesture(
-            DragGesture(minimumDistance: 0, coordinateSpace: .local)
-                .onChanged { value in
-                    guard isEnabled else { return }
-                    let timestamp = ProcessInfo.processInfo.systemUptime
-
-                    if !isTouching {
-                        isTouching = true
-                        processor.begin(at: value.location.x, timestamp: timestamp)
-                        onTouchBegan()
-                        return
-                    }
-
-                    if let output = processor.move(
-                        to: value.location.x,
-                        timestamp: timestamp,
-                        sensitivity: sensitivity,
-                        profile: accelerationProfile,
-                        direction: .positiveMovementIncreases
-                    ) {
-                        onDelta(output.midiDelta)
-                    }
-                }
-                .onEnded { _ in
-                    finishTouch()
-                }
-        )
         .onDisappear {
             finishTouch()
         }
@@ -409,6 +418,7 @@ private struct MCURelativeSwipePad: View {
     private func finishTouch() {
         guard isTouching else { return }
         processor.end()
+        panScaler.reset()
         isTouching = false
         onTouchEnded()
     }

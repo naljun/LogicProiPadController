@@ -263,3 +263,23 @@ final class RelativeGestureProcessorTests: XCTestCase {
         XCTAssertGreaterThan(total, 0)
     }
 }
+
+final class RelativeRangeScalerTests: XCTestCase {
+    func testFullPadWidthMapsToFullPanRange() {
+        var scaler = RelativeRangeScaler()
+
+        XCTAssertEqual(scaler.scale(delta: 1_000, extent: 1_000, range: 127), 127)
+        XCTAssertEqual(scaler.scale(delta: -1_000, extent: 1_000, range: 127), -127)
+    }
+
+    func testSmallPanMovementsAccumulate() {
+        var scaler = RelativeRangeScaler()
+        var total = 0
+
+        for _ in 0..<10 {
+            total += scaler.scale(delta: 1, extent: 100, range: 10)
+        }
+
+        XCTAssertEqual(total, 1)
+    }
+}

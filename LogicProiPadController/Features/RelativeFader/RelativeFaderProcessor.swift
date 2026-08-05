@@ -125,6 +125,23 @@ struct RelativeGestureProcessor {
     }
 }
 
+struct RelativeRangeScaler {
+    private var remainder = 0.0
+
+    mutating func scale(delta: Double, extent: Double, range: Int) -> Int {
+        guard extent > 0, range > 0 else { return 0 }
+        remainder += delta / extent * Double(range)
+        let epsilon = remainder >= 0 ? 1e-9 : -1e-9
+        let scaledDelta = Int((remainder + epsilon).rounded(.towardZero))
+        remainder -= Double(scaledDelta)
+        return scaledDelta
+    }
+
+    mutating func reset() {
+        remainder = 0
+    }
+}
+
 struct RelativeFaderProcessor {
     private var processor = RelativeGestureProcessor()
 
