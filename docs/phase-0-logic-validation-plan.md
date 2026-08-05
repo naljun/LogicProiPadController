@@ -137,4 +137,13 @@ Personal Team ID는 저장소에 커밋하지 않는다.
 - 생성된 Info.plist의 `NSBonjourServices[0]` 값이 `_apple-midi._udp`임을 확인
 - 생성된 Info.plist의 `NSLocalNetworkUsageDescription` 값을 확인
 
-실제 iPad 설치 및 Logic Pro 검증은 아직 진행 전이다.
+### 2026-08-05 실제 기기 준비 상태
+
+- 실제 기기 식별: 11형 iPad Pro 3세대(M1), `iPad13,4`
+- iPadOS 26.6 (`23G71`)
+- Mac과 pairing 완료
+- Developer Mode: 비활성
+- 연결 tunnel: 사용 불가
+- 코드 서명 인증서: 아직 생성되지 않음
+
+다음 단계는 iPad에서 Developer Mode를 활성화하고 Mac에 연결한 뒤 실제 기기 빌드와 자동 서명을 진행하는 것이다. 실제 Logic Pro 검증 L01~L09는 아직 진행 전이다.
