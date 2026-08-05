@@ -1135,3 +1135,24 @@ Logic Pro 실기 검증과 감도 튜닝은 아직 진행 전이다. 이후 Xcod
 - Touch 자동화에서 최초 값 점프 없이 기록되고 손을 뗀 뒤 기록이 멈추는 것을 확인
 - Phase 0에는 별도 touch-on/touch-off 메시지가 필요하지 않은 것으로 판단
 - 상세 결과는 [Phase 0 실제 Logic Pro 검증 계획](docs/phase-0-logic-validation-plan.md)에 기록
+
+---
+
+## 22. 현재 작업 목표
+
+### Phase 1 MCU 페이더 선택·상대 스와이프
+
+상태: 진행 중
+
+목표:
+
+- Logic Pro에 Mackie Control로 등록되는 8채널 페이더 프로토타입을 만든다.
+- 채널을 선택한 뒤 공용 하단 패드의 좌우 상대 스와이프로 기존 Logic 값에서 증감한다.
+- Logic의 14비트 페이더 값과 LCD 트랙 이름을 앱에 반영한다.
+- Bank Left/Right와 MCU fader touch를 검증한다.
+
+상세 계획과 검증 기록:
+
+- [Phase 1 MCU 페이더 선택·상대 스와이프 계획](docs/phase-1-mcu-fader-swipe-plan.md)
+
+이번 단계에서는 Mute/Solo, 채널 Select, Pan, Send, EQ 및 플러그인 제어를 구현하지 않는다. 이 기능들은 검증된 공용 상대 스와이프 구조 위에서 순차적으로 확장한다.
