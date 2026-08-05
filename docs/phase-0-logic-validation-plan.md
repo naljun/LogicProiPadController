@@ -142,8 +142,11 @@ Personal Team ID는 저장소에 커밋하지 않는다.
 - 실제 기기 식별: 11형 iPad Pro 3세대(M1), `iPad13,4`
 - iPadOS 26.6 (`23G71`)
 - Mac과 pairing 완료
-- Developer Mode: 비활성
-- 연결 tunnel: 사용 불가
-- 코드 서명 인증서: 아직 생성되지 않음
+- Developer Mode: 활성
+- 연결 tunnel: 정상
+- Personal Team 자동 서명 빌드 성공
+- 실제 기기 앱 설치 성공
+- iPad 가로 전용 설정 검증 완료
+- 개발자 앱 인증서 신뢰 전이라 최초 실행 대기
 
-다음 단계는 iPad에서 Developer Mode를 활성화하고 Mac에 연결한 뒤 실제 기기 빌드와 자동 서명을 진행하는 것이다. 실제 Logic Pro 검증 L01~L09는 아직 진행 전이다.
+다음 단계는 iPad에서 개발자 앱 인증서를 신뢰한 뒤 앱을 실행하고 로컬 네트워크 권한을 허용하는 것이다. 이후 Mac의 MIDI Network Session과 연결하고 실제 Logic Pro 검증 L01~L09를 진행한다.
