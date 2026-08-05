@@ -72,9 +72,19 @@ Logic Pro에 Mackie Control로 등록되는 8채널 믹서 프로토타입을 �
 
 - Xcode 26.6, iOS 26.5 Simulator 사용
 - 11형 iPad Pro 3세대(M1) 시뮬레이터 빌드 성공
-- 기존 10개와 신규 10개를 합한 단위 테스트 20개 통과
+- 기존 10개와 신규 11개를 합한 단위 테스트 21개 통과
 - 가로 화면에서 8개 카드, Bank 버튼, 공용 상대 스와이프 패드 레이아웃 확인
 - 실제 11형 iPad Pro 3세대(M1) 대상 자동 서명 빌드, 설치 및 앱 실행 성공
+- 실제 iPad 앱에서 `MCU Network MIDI Bidirectional` 상태 확인
+
+### 실제 기기 크래시 수정
+
+- Logic의 MCU 피드백 수신 중 앱 강제 종료 2회 발생
+- 실제 iPad crash log에서 Core MIDI 수신 콜백의 `EXC_BAD_ACCESS` 확인
+- 원인: 로컬로 복사한 첫 `MIDIPacket`을 기준으로 다음 패킷 주소를 계산함
+- 수정: 원본 `MIDIPacketList` 메모리를 기준으로 각 패킷을 순회하도록 변경
+- 다중 패킷을 하나의 목록에서 추출하는 회귀 테스트 추가
+- 수정 후 전체 단위 테스트 21개 통과
 
 ## 6. 실제 Logic 검증
 

@@ -7,6 +7,30 @@ struct MIDIDestination: Identifiable, Hashable {
     let name: String
 }
 
+struct MIDIPacketListDecoder {
+    static func bytes(from packetList: UnsafePointer<MIDIPacketList>) -> [UInt8] {
+        guard let packetOffset = MemoryLayout<MIDIPacketList>.offset(of: \.packet) else {
+            return []
+        }
+
+        var packetPointer = UnsafeRawPointer(packetList)
+            .advanced(by: packetOffset)
+            .assumingMemoryBound(to: MIDIPacket.self)
+        var receivedBytes: [UInt8] = []
+
+        for _ in 0..<packetList.pointee.numPackets {
+            let packet = packetPointer.pointee
+            let bytes = withUnsafeBytes(of: packet.data) {
+                Array($0.prefix(Int(packet.length)))
+            }
+            receivedBytes.append(contentsOf: bytes)
+            packetPointer = UnsafePointer(MIDIPacketNext(UnsafeMutablePointer(mutating: packetPointer)))
+        }
+
+        return receivedBytes
+    }
+}
+
 @MainActor
 final class MIDIManager: ObservableObject {
     @Published private(set) var destinations: [MIDIDestination] = []
@@ -48,16 +72,7 @@ final class MIDIManager: ObservableObject {
         MIDIOutputPortCreate(client, "Relative Fader Output" as CFString, &outputPort)
         MIDIInputPortCreateWithBlock(client, "MCU Input" as CFString, &inputPort) {
             [weak self] packetList, _ in
-            var packet = packetList.pointee.packet
-            var receivedBytes: [UInt8] = []
-
-            for _ in 0..<packetList.pointee.numPackets {
-                let bytes = withUnsafeBytes(of: packet.data) {
-                    Array($0.prefix(Int(packet.length)))
-                }
-                receivedBytes.append(contentsOf: bytes)
-                packet = MIDIPacketNext(&packet).pointee
-            }
+            let receivedBytes = MIDIPacketListDecoder.bytes(from: packetList)
 
             guard !receivedBytes.isEmpty else { return }
             Task { @MainActor in

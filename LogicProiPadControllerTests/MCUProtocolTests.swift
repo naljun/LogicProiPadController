@@ -1,7 +1,42 @@
+import CoreMIDI
 import XCTest
 @testable import LogicProiPadController
 
 final class MCUProtocolTests: XCTestCase {
+    func testMultipleMIDIPacketsAreDecodedFromOriginalPacketListMemory() {
+        var packetList = MIDIPacketList()
+        var packet = MIDIPacketListInit(&packetList)
+        let first: [UInt8] = [0xE0, 0x00, 0x40]
+        let second: [UInt8] = [0xE1, 0x7F, 0x7F]
+
+        first.withUnsafeBufferPointer { buffer in
+            packet = MIDIPacketListAdd(
+                &packetList,
+                MemoryLayout<MIDIPacketList>.size,
+                packet,
+                0,
+                buffer.count,
+                buffer.baseAddress!
+            )
+        }
+        second.withUnsafeBufferPointer { buffer in
+            packet = MIDIPacketListAdd(
+                &packetList,
+                MemoryLayout<MIDIPacketList>.size,
+                packet,
+                1,
+                buffer.count,
+                buffer.baseAddress!
+            )
+        }
+
+        let bytes = withUnsafePointer(to: &packetList) {
+            MIDIPacketListDecoder.bytes(from: $0)
+        }
+
+        XCTAssertEqual(bytes, first + second)
+    }
+
     func testFaderBoundaryEncoding() {
         XCTAssertEqual(MCUProtocol.fader(slot: 0, value: 0), [0xE0, 0x00, 0x00])
         XCTAssertEqual(MCUProtocol.fader(slot: 7, value: 8_192), [0xE7, 0x00, 0x40])
