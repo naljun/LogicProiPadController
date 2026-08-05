@@ -23,6 +23,11 @@ struct MCUProtocol {
         return [0x90, 0x68 + UInt8(slot), isTouched ? 0x7F : 0x00]
     }
 
+    static func select(slot: Int, isPressed: Bool) -> [UInt8]? {
+        guard (0..<8).contains(slot) else { return nil }
+        return [0x90, 0x18 + UInt8(slot), isPressed ? 0x7F : 0x00]
+    }
+
     static func bank(direction: MCUBankDirection, isPressed: Bool) -> [UInt8] {
         [0x90, direction.note, isPressed ? 0x7F : 0x00]
     }

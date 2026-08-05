@@ -52,6 +52,12 @@ final class MCUProtocolTests: XCTestCase {
         XCTAssertEqual(MCUProtocol.bank(direction: .right, isPressed: false), [0x90, 0x2F, 0x00])
     }
 
+    func testChannelSelectEncoding() {
+        XCTAssertEqual(MCUProtocol.select(slot: 0, isPressed: true), [0x90, 0x18, 0x7F])
+        XCTAssertEqual(MCUProtocol.select(slot: 7, isPressed: false), [0x90, 0x1F, 0x00])
+        XCTAssertNil(MCUProtocol.select(slot: 8, isPressed: true))
+    }
+
     func testRelativeFaderAdjustmentIsClamped() {
         XCTAssertEqual(MCUProtocol.adjustedFaderValue(currentValue: 100, delta: 25), 125)
         XCTAssertEqual(MCUProtocol.adjustedFaderValue(currentValue: 10, delta: -100), 0)

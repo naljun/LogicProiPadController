@@ -163,6 +163,16 @@ final class MIDIManager: ObservableObject {
         sendMCU(bytes, diagnostic: "Touch ON · CH \(slot + 1)")
     }
 
+    func selectMCUChannel(slot: Int) {
+        guard isMCUReady,
+              let press = MCUProtocol.select(slot: slot, isPressed: true),
+              let release = MCUProtocol.select(slot: slot, isPressed: false) else { return }
+
+        endMCUTouch()
+        sendMCU(press, diagnostic: "Select · CH \(slot + 1)")
+        sendMCU(release, diagnostic: "Select · CH \(slot + 1)")
+    }
+
     func adjustMCUFader(slot: Int, delta: Int) {
         guard isMCUReady,
               delta != 0,

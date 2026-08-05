@@ -1142,7 +1142,7 @@ Logic Pro 실기 검증과 감도 튜닝은 아직 진행 전이다. 이후 Xcod
 
 ### Phase 1 MCU 페이더 선택·상대 스와이프
 
-상태: 진행 중
+상태: 완료
 
 목표:
 
@@ -1150,9 +1150,19 @@ Logic Pro 실기 검증과 감도 튜닝은 아직 진행 전이다. 이후 Xcod
 - 채널을 선택한 뒤 공용 하단 패드의 좌우 상대 스와이프로 기존 Logic 값에서 증감한다.
 - Logic의 14비트 페이더 값과 LCD 트랙 이름을 앱에 반영한다.
 - Bank Left/Right와 MCU fader touch를 검증한다.
+- iPad 채널 카드 선택을 Logic의 동일 트랙 선택과 동기화한다.
 
 상세 계획과 검증 기록:
 
 - [Phase 1 MCU 페이더 선택·상대 스와이프 계획](docs/phase-1-mcu-fader-swipe-plan.md)
 
-이번 단계에서는 Mute/Solo, 채널 Select, Pan, Send, EQ 및 플러그인 제어를 구현하지 않는다. 이 기능들은 검증된 공용 상대 스와이프 구조 위에서 순차적으로 확장한다.
+이번 단계에서는 Mute/Solo, Pan, Send, EQ 및 플러그인 제어를 구현하지 않는다. 이 기능들은 검증된 공용 상대 스와이프 구조 위에서 순차적으로 확장한다.
+
+검증 결과 (2026-08-05):
+
+- 8채널 MCU 페이더, LCD 트랙 이름, Bank Left/Right, fader touch 및 채널 Select 구현
+- 기존 세로 상대 제스처를 축 독립 구조로 일반화하고 공용 하단 가로 스와이프에 재사용
+- 실제 M1 iPad와 Logic Pro 12.3에서 M01~M12 검증 통과
+- 실제 기기에서 발견한 Core MIDI 다중 패킷 수신 크래시 수정
+- 단위 테스트 22개 및 실제 활성 상태 30분 안정성 검증 통과
+- 상세 결과는 [Phase 1 MCU 페이더 선택·상대 스와이프 계획](docs/phase-1-mcu-fader-swipe-plan.md)에 기록

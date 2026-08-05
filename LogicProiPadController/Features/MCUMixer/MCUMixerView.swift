@@ -66,6 +66,7 @@ struct MCUMixerView: View {
                 Button {
                     midiManager.endMCUTouch()
                     selectedControlTarget = .volume(slot: channel.slot)
+                    midiManager.selectMCUChannel(slot: channel.slot)
                 } label: {
                     MCUChannelCard(
                         channel: channel,

@@ -40,8 +40,9 @@ Logic Pro의 현재 값을 덮어쓰지 않고 손가락 이동량만 전송하�
 4. `New > Install`에서 `Mackie Control`을 찾아 수동으로 추가한다.
 5. 추가한 장치의 MIDI Input과 MIDI Output을 모두 연결된 Network MIDI 포트로 지정한다.
 6. 앱의 8개 카드에 Logic 트랙 이름과 페이더 위치가 표시될 때까지 기다린다.
-7. 조절할 채널 카드를 선택하고 하단 패드를 좌우로 스와이프한다.
-8. Bank Left/Right로 다음 또는 이전 8채널을 불러온다.
+7. 조절할 채널 카드를 선택한다. Logic에서도 같은 트랙이 선택된다.
+8. 하단 패드를 좌우로 스와이프한다.
+9. Bank Left/Right로 다음 또는 이전 8채널을 불러온다.
 
 MCU Mixer에서는 Controller Assignment를 학습하지 않는다. Network MIDI를 다시 연결한 경우에도 기존 Mackie Control 장치를 그대로 사용한다. Logic 피드백이 오기 전에는 값 워프를 막기 위해 스와이프 조작이 비활성화된다.
 
