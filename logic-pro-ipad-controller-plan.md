@@ -1060,7 +1060,7 @@ Logic Pro 실기 검증과 감도 튜닝은 아직 진행 전이다. 이후 Xcod
 
 ### Phase 0 빌드 및 자동 테스트 검증
 
-상태: 진행 중
+상태: 완료
 
 목표:
 
@@ -1091,9 +1091,13 @@ Logic Pro 실기 검증과 감도 튜닝은 아직 진행 전이다. 이후 Xcod
 - iPad Simulator SDK 26.5 대상 앱 빌드 성공
 - Debug 구성에 `ENABLE_TESTABILITY = YES`, `SWIFT_OPTIMIZATION_LEVEL = -Onone` 추가
 - 앱과 단위 테스트 번들의 `build-for-testing` 성공
-- 사용 가능한 Simulator 장치가 없어 단위 테스트 실행은 대기 중
+- iOS 26.5 Simulator 런타임 설치 완료
+- `iPad Pro (11-inch) (3rd generation)` 시뮬레이터 생성
+- 사용자 기기와 같은 11형 iPad Pro(M1) 프로필에서 단위 테스트 실행
+- 단위 테스트 4개 통과, 실패 0개, 건너뜀 0개
+- 앱 빌드 및 테스트 완료 조건 충족
 
-남은 완료 조건:
+환경 참고:
 
-- iOS Simulator 런타임 및 iPad 장치 준비
-- 단위 테스트 4개 실행 및 통과 확인
+- Xcode와 명령행 다운로드가 동일한 Simulator 런타임 UUID를 동시에 등록하면서 `SimDiskImageErrorDomain Code 5 (Duplicate)`가 한 번 발생했다.
+- 명령행 다운로드가 정상 완료된 뒤 런타임 등록 상태를 확인했으며, 중복 삭제 없이 정상적으로 시뮬레이터 생성과 테스트가 가능했다.
