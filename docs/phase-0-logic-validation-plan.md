@@ -52,18 +52,18 @@
 
 ### 5.1 빌드 및 설정
 
-- [ ] Xcode 프로젝트 파일 형식 검사 통과
-- [ ] 11형 iPad Pro 3세대(M1) 시뮬레이터 앱 빌드 성공
-- [ ] 생성된 Info.plist에 `NSLocalNetworkUsageDescription` 포함
-- [ ] 생성된 Info.plist에 `_apple-midi._udp` Bonjour 서비스 포함
+- [x] Xcode 프로젝트 파일 형식 검사 통과
+- [x] 11형 iPad Pro 3세대(M1) 시뮬레이터 앱 빌드 성공
+- [x] 생성된 Info.plist에 `NSLocalNetworkUsageDescription` 포함
+- [x] 생성된 Info.plist에 `_apple-midi._udp` Bonjour 서비스 포함
 
 ### 5.2 단위 테스트
 
-- [ ] 기존 상대식 페이더 테스트 전체 통과
-- [ ] delta 0은 MIDI 값을 만들지 않음
-- [ ] `+1`, `+63`, `-1`, `-63` 경계값 인코딩 확인
-- [ ] `+64`, `-64`가 두 메시지로 분할되는지 확인
-- [ ] 생성되는 모든 값이 `1...63` 또는 `65...127` 범위인지 확인
+- [x] 기존 상대식 페이더 테스트 전체 통과
+- [x] delta 0은 MIDI 값을 만들지 않음
+- [x] `+1`, `+63`, `-1`, `-63` 경계값 인코딩 확인
+- [x] `+64`, `-64`가 두 메시지로 분할되는지 확인
+- [x] 생성되는 모든 값이 `1...63` 또는 `65...127` 범위인지 확인
 
 ## 6. 실제 기기 준비
 
@@ -126,4 +126,15 @@ Personal Team ID는 저장소에 커밋하지 않는다.
 
 ## 12. 검증 결과
 
-아직 실제 검증 전이다.
+### 2026-08-05 자동 검증
+
+- Xcode 26.6 (`17F113`)
+- iOS 26.5 Simulator (`23F77`)
+- 장치: `iPad Pro (11-inch) (3rd generation)`
+- 프로젝트 및 Info.plist 형식 검사 통과
+- 앱 빌드 성공
+- 단위 테스트 10개 통과, 실패 0개
+- 생성된 Info.plist의 `NSBonjourServices[0]` 값이 `_apple-midi._udp`임을 확인
+- 생성된 Info.plist의 `NSLocalNetworkUsageDescription` 값을 확인
+
+실제 iPad 설치 및 Logic Pro 검증은 아직 진행 전이다.

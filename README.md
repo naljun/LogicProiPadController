@@ -9,16 +9,23 @@ Logic Pro의 현재 값을 덮어쓰지 않고 손가락 이동량만 전송하�
 - 터치 시작 시 MIDI 무전송
 - 이동 속도 기반 감도 프로필 3종
 - Core MIDI 출력 대상 선택
+- Wi-Fi Network MIDI 세션과 Mac 연결 상태 표시
+- 앱 백그라운드 진입 시 Network MIDI 전송 중지
 - CC20 상대값 송신 및 진단값 표시
 
 ## Logic Pro 연결
 
-1. Mac과 iPad가 사용할 MIDI 연결을 구성한다.
-2. 앱의 `MIDI Output`에서 Mac으로 연결된 대상을 선택한다.
-3. Logic Pro에서 조절할 채널 Volume의 Controller Assignment 학습을 시작한다.
-4. 앱 페이더를 움직여 CC20을 학습시킨다.
-5. Expert View에서 입력값 모드를 `Relative`로 설정한다.
-6. 위로 움직일 때 증가하고 아래로 움직일 때 감소하는지 확인한다.
+1. Mac과 iPad를 같은 Wi-Fi 네트워크에 연결한다.
+2. iPad에서 앱을 실행하고 로컬 네트워크 접근을 허용한다.
+3. Mac의 Audio MIDI Setup에서 MIDI Network Setup을 열고 iPad 세션에 연결한다.
+4. 앱에서 `Network MIDI`가 연결 상태인지 확인한다.
+5. 앱의 `MIDI Output`에서 Network Session 대상을 선택한다.
+6. Logic Pro에서 조절할 채널 Volume의 Controller Assignment 학습을 시작한다.
+7. 앱 페이더를 움직여 CC20을 학습시킨다.
+8. Expert View에서 입력값 모드를 `Relative`, 입력 형식을 2의 보수로 설정한다.
+9. 위로 움직일 때 증가하고 아래로 움직일 때 감소하는지 확인한다.
+
+상세한 실제 기기 검증 절차와 결과는 [Phase 0 Logic 검증 계획](docs/phase-0-logic-validation-plan.md)에 기록한다.
 
 현재 상대값 인코딩은 2의 보수 방식이다. 양수 `1...63`, 음수 `127...65`를 사용한다.
 

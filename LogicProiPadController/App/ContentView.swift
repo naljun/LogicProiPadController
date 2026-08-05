@@ -10,6 +10,7 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 20) {
+                networkStatusSection
                 connectionSection
 
                 RelativeFaderView(
@@ -29,6 +30,35 @@ struct ContentView: View {
             .padding(24)
             .navigationTitle("Relative Fader Lab")
         }
+    }
+
+    private var networkStatusSection: some View {
+        HStack(spacing: 8) {
+            Circle()
+                .fill(networkStatusColor)
+                .frame(width: 10, height: 10)
+
+            Text("Network MIDI")
+                .font(.headline)
+
+            Text(networkStatusText)
+                .foregroundStyle(.secondary)
+
+            Spacer()
+        }
+    }
+
+    private var networkStatusColor: Color {
+        if midiManager.networkConnectionCount > 0 {
+            return .green
+        }
+        return midiManager.isNetworkSessionEnabled ? .orange : .red
+    }
+
+    private var networkStatusText: String {
+        guard midiManager.isNetworkSessionEnabled else { return "Off" }
+        guard midiManager.networkConnectionCount > 0 else { return "Waiting for Mac" }
+        return "\(midiManager.networkConnectionCount) host connected"
     }
 
     private var connectionSection: some View {

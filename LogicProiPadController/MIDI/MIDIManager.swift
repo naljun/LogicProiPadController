@@ -11,9 +11,13 @@ struct MIDIDestination: Identifiable, Hashable {
 final class MIDIManager: ObservableObject {
     @Published private(set) var destinations: [MIDIDestination] = []
     @Published var selectedDestinationID: MIDIEndpointRef?
+    @Published private(set) var isNetworkSessionEnabled = false
+    @Published private(set) var networkConnectionCount = 0
 
     private var client = MIDIClientRef()
     private var outputPort = MIDIPortRef()
+    private let networkSession = MIDINetworkSession.default()
+    private var networkSessionCancellable: AnyCancellable?
 
     var selectedDestination: MIDIDestination? {
         destinations.first { $0.id == selectedDestinationID }
@@ -27,16 +31,34 @@ final class MIDIManager: ObservableObject {
             }
         }
         MIDIOutputPortCreate(client, "Relative Fader Output" as CFString, &outputPort)
-        refreshDestinations()
+
+        networkSessionCancellable = NotificationCenter.default.publisher(
+            for: Notification.Name(MIDINetworkNotificationSessionDidChange)
+        )
+        .receive(on: RunLoop.main)
+        .sink { [weak self] _ in
+            Task { @MainActor in
+                self?.refreshNetworkState()
+            }
+        }
+
+        setNetworkSessionEnabled(true)
     }
 
     deinit {
+        networkSession.isEnabled = false
         if outputPort != 0 {
             MIDIPortDispose(outputPort)
         }
         if client != 0 {
             MIDIClientDispose(client)
         }
+    }
+
+    func setNetworkSessionEnabled(_ isEnabled: Bool) {
+        networkSession.connectionPolicy = .anyone
+        networkSession.isEnabled = isEnabled
+        refreshNetworkState()
     }
 
     func refreshDestinations() {
@@ -53,6 +75,9 @@ final class MIDIManager: ObservableObject {
         if let previousSelection,
            destinations.contains(where: { $0.id == previousSelection }) {
             selectedDestinationID = previousSelection
+        } else if networkSession.isEnabled,
+                  destinations.contains(where: { $0.id == networkSession.destinationEndpoint() }) {
+            selectedDestinationID = networkSession.destinationEndpoint()
         } else {
             selectedDestinationID = destinations.first?.id
         }
@@ -60,16 +85,18 @@ final class MIDIManager: ObservableObject {
 
     func sendRelativeCC(controller: UInt8, delta: Int) {
         guard let destination = selectedDestinationID, delta != 0 else { return }
+        guard destination != networkSession.destinationEndpoint()
+                || networkSession.isEnabled else { return }
 
-        let direction = delta > 0 ? 1 : -1
-        var remaining = abs(delta)
-
-        while remaining > 0 {
-            let step = min(remaining, 63)
-            let value = direction > 0 ? UInt8(step) : UInt8(128 - step)
+        for value in RelativeMIDIEncoder.values(for: delta) {
             sendCC(controller: controller, value: value, to: destination)
-            remaining -= step
         }
+    }
+
+    private func refreshNetworkState() {
+        isNetworkSessionEnabled = networkSession.isEnabled
+        networkConnectionCount = networkSession.connections().count
+        refreshDestinations()
     }
 
     private func sendCC(
