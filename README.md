@@ -76,6 +76,8 @@ MCU Mixer와 CC Lab 악기 MIDI를 동시에 사용하기 위한 다음 경로�
 
 다음 구현에서는 Wi-Fi 없이 USB/IDAM만으로도 전체 기능을 사용할 수 있게 한다. Mac Bridge가 MCU와 Instrument 가상 MIDI 포트를 분리하는 단계별 목표와 실기 검증 기준은 [Phase 5 Mac MIDI Bridge 및 USB 연결 계획](docs/phase-5-mac-bridge-usb-plan.md)에 기록한다.
 
+개발 중인 메뉴 막대 Bridge는 `cd MacBridge && swift run LogicProMIDIRecordBridge`로 실행한다. Audio MIDI Setup에서 USB iPad를 활성화하면 `LogicProMCP MCU To Logic`, `LogicProMCP MCU From Logic`, `LogicProMCP Instrument To Logic` 가상 포트를 만든다. iPad에서는 MIDI Output을 `IDAM MIDI Host`로 선택한다.
+
 ## 개발 환경
 
 전체 앱 빌드와 테스트에는 Xcode가 필요하다. 프로젝트의 최소 배포 대상은 iPadOS 17.0이다.

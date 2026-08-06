@@ -43,6 +43,7 @@ final class MIDIManager: ObservableObject {
     @Published private(set) var mcuState = MCUControllerState()
     @Published private(set) var lastMCUReceived = "—"
     @Published private(set) var lastMCUSent = "—"
+    @Published private(set) var lastTransportSend = "—"
     @Published private(set) var genericFeedbackValues: [MIDIMessageAddress: Int] = [:]
 
     private var client = MIDIClientRef()
@@ -53,6 +54,7 @@ final class MIDIManager: ObservableObject {
     private var networkSessionCancellable: AnyCancellable?
     private var mcuParser = MCUMessageParser()
     private var genericMIDIParser = GenericMIDIParser()
+    private var bridgeFrameDecoder = BridgeFrameStreamDecoder()
     private var touchedMCUSlots: Set<Int> = []
     private var isMIDIActive = true
 
@@ -128,6 +130,7 @@ final class MIDIManager: ObservableObject {
             mcuState.resetForBankChange()
             mcuParser = MCUMessageParser()
             genericMIDIParser = GenericMIDIParser()
+            bridgeFrameDecoder = BridgeFrameStreamDecoder()
             genericFeedbackValues.removeAll()
         }
         networkSession.connectionPolicy = .anyone
@@ -171,7 +174,7 @@ final class MIDIManager: ObservableObject {
         guard let destination = selectedDestinationID, delta != 0 else { return }
         guard destination != networkSession.destinationEndpoint() || networkSession.isEnabled else { return }
         for bytes in GenericMIDIProtocol.relativeMessages(address: address, delta: delta) {
-            send(bytes: bytes, to: destination)
+            send(bytes: bytes, lane: .instrument, to: destination)
         }
     }
 
@@ -179,7 +182,7 @@ final class MIDIManager: ObservableObject {
         guard let destination = selectedDestinationID,
               destination != networkSession.destinationEndpoint() || networkSession.isEnabled,
               let bytes = GenericMIDIProtocol.absoluteCCMessage(address: address, value: value) else { return }
-        send(bytes: bytes, to: destination)
+        send(bytes: bytes, lane: .instrument, to: destination)
     }
 
     func beginMCUTouch(slots: Set<Int>) {
@@ -302,6 +305,16 @@ final class MIDIManager: ObservableObject {
     }
 
     private func receiveMCUBytes(_ bytes: [UInt8]) {
+        if isUSBBridgeSelected {
+            for frame in bridgeFrameDecoder.consume(bytes) where frame.lane == .mcu {
+                consumeMCUPayload(frame.payload)
+            }
+            return
+        }
+        consumeMCUPayload(bytes)
+    }
+
+    private func consumeMCUPayload(_ bytes: [UInt8]) {
         for feedback in genericMIDIParser.consume(bytes) {
             genericFeedbackValues[feedback.address] = feedback.value
         }
@@ -322,7 +335,7 @@ final class MIDIManager: ObservableObject {
     private func sendMCU(_ bytes: [UInt8], diagnostic: String) {
         guard let destination = selectedDestinationID,
               destination != networkSession.destinationEndpoint() || networkSession.isEnabled else { return }
-        send(bytes: bytes, to: destination)
+        send(bytes: bytes, lane: .mcu, to: destination)
         lastMCUSent = diagnostic
     }
 
@@ -332,14 +345,22 @@ final class MIDIManager: ObservableObject {
         to destination: MIDIEndpointRef
     ) {
         let bytes: [UInt8] = [0xB0, controller, value]
-        send(bytes: bytes, to: destination)
+        send(bytes: bytes, lane: .instrument, to: destination)
     }
 
-    private func send(bytes: [UInt8], to destination: MIDIEndpointRef) {
+    private func send(bytes: [UInt8], lane: BridgeLane, to destination: MIDIEndpointRef) {
+        let outputBytes: [UInt8]
+        if isUSBBridgeSelected {
+            guard let framed = BridgeFrameCodec.encode(lane: lane, payload: bytes) else { return }
+            outputBytes = framed
+        } else {
+            outputBytes = bytes
+        }
+
         var packetList = MIDIPacketList()
         let packet = MIDIPacketListInit(&packetList)
 
-        bytes.withUnsafeBufferPointer { buffer in
+        outputBytes.withUnsafeBufferPointer { buffer in
             guard let baseAddress = buffer.baseAddress else { return }
             _ = MIDIPacketListAdd(
                 &packetList,
@@ -351,7 +372,14 @@ final class MIDIManager: ObservableObject {
             )
         }
 
-        MIDISend(outputPort, destination, &packetList)
+        let status = MIDISend(outputPort, destination, &packetList)
+        lastTransportSend = "\(lane == .mcu ? "MCU" : "Instrument") · \(outputBytes.count) bytes · status \(status)"
+    }
+
+    private var isUSBBridgeSelected: Bool {
+        guard let selectedDestination else { return false }
+        return selectedDestination.id != networkSession.destinationEndpoint()
+            && selectedDestination.name.localizedCaseInsensitiveContains("IDAM")
     }
 
     private static func endpointName(_ endpoint: MIDIEndpointRef) -> String {

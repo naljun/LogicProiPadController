@@ -43,6 +43,10 @@ struct MCUMixerView: View {
             Button("Refresh") {
                 midiManager.refreshDestinations()
             }
+
+            Text(midiManager.lastTransportSend)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
         }
     }
 

@@ -2,7 +2,7 @@
 
 ## 상태
 
-- 상태: U0 USB 양방향 검증 완료 — U1 Mac Bridge 준비
+- 상태: U0~U2 완료 — U3 Logic 실제 검증 준비
 - 시작일: 2026-08-06
 - 선행 결과: LogicPad 직접 OSC 사용자 경로 검증 실패
 
@@ -71,17 +71,17 @@ Mac Bridge
 
 ### U1 — Mac Bridge 최소 골격
 
-- [ ] macOS 앱 타깃을 추가한다.
-- [ ] USB iPad 연결 상태와 최근 송수신을 표시한다.
-- [ ] MCU 양방향 및 Instrument 단방향 가상 MIDI endpoint를 생성한다.
-- [ ] Bridge 재실행 후 endpoint 이름과 고유 ID가 유지된다.
+- [x] macOS 메뉴 막대 앱 타깃을 추가한다.
+- [x] USB iPad 연결 상태와 최근 송수신을 표시한다.
+- [x] MCU 양방향 및 Instrument 단방향 가상 MIDI endpoint를 생성한다.
+- [x] 고정 endpoint 이름과 고유 ID를 지정한다. (재실행 후 Logic 설정 보존은 U4에서 실기 확인)
 
 ### U2 — 용도 프레임과 라우팅
 
-- [ ] MCU/Instrument 프레임 encode/decode round-trip 테스트를 통과한다.
-- [ ] 잘못된 길이, 불완전 프레임 및 checksum 오류를 안전하게 무시한다.
-- [ ] MCU SysEx LCD payload도 손실 없이 왕복한다.
-- [ ] 같은 MIDI 채널·CC 번호를 사용해도 두 출력 사이에 누출되지 않는다.
+- [x] MCU/Instrument 프레임 encode/decode round-trip 테스트를 통과한다.
+- [x] 잘못된 길이, 불완전 프레임 및 checksum 오류를 안전하게 무시한다.
+- [x] MCU SysEx LCD payload도 손실 없이 왕복한다.
+- [x] 실제 USB에서 CC1/CC11이 Instrument 포트에만 복원되고 MCU 포트에는 누출되지 않는다.
 
 ### U3 — Logic 실제 검증
 

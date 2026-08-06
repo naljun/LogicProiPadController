@@ -120,6 +120,9 @@ struct CCLabView: View {
             }
             .frame(maxWidth: 280)
             Button("Refresh") { midiManager.refreshDestinations() }
+            Text(midiManager.lastTransportSend)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
         }
     }
 

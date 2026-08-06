@@ -28,6 +28,7 @@
 		010000000000000000000013 /* OSCManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000015 /* OSCManager.swift */; };
 		010000000000000000000014 /* OSCLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000016 /* OSCLabView.swift */; };
 		010000000000000000000015 /* OSCProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000017 /* OSCProtocolTests.swift */; };
+		010000000000000000000016 /* BridgeFrameCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000018 /* BridgeFrameCodec.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -64,6 +65,7 @@
 		020000000000000000000015 /* OSCManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSCManager.swift; sourceTree = "<group>"; };
 		020000000000000000000016 /* OSCLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSCLabView.swift; sourceTree = "<group>"; };
 		020000000000000000000017 /* OSCProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSCProtocolTests.swift; sourceTree = "<group>"; };
+		020000000000000000000018 /* BridgeFrameCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BridgeFrameCodec.swift; path = MacBridge/Sources/BridgeProtocol/BridgeFrameCodec.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -89,6 +91,7 @@
 			isa = PBXGroup;
 			children = (
 				050000000000000000000002 /* LogicProiPadController */,
+				020000000000000000000018 /* BridgeFrameCodec.swift */,
 				050000000000000000000007 /* LogicProiPadControllerTests */,
 				050000000000000000000008 /* Frameworks */,
 				050000000000000000000009 /* Products */,
@@ -323,6 +326,7 @@
 				010000000000000000000012 /* OSCProtocol.swift in Sources */,
 				010000000000000000000013 /* OSCManager.swift in Sources */,
 				010000000000000000000014 /* OSCLabView.swift in Sources */,
+				010000000000000000000016 /* BridgeFrameCodec.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
