@@ -1223,3 +1223,5 @@ Logic Pro 실기 검증과 감도 튜닝은 아직 진행 전이다. 이후 Xcod
 상세 계획과 검증 기록:
 
 - [Phase 4 OSC Mixer 검증 계획](docs/phase-4-osc-mixer-validation-plan.md)
+
+검증 결과 Bonjour를 통한 LogicPad 연결은 성공했지만, 내장 LogicPad 플러그인은 앱의 사용자 `/lpic/...` OSC 경로에 반응하지 않았다. 직접 OSC Mixer 확장은 중단하고 기존 MCU를 유지하며 Mac MIDI Bridge의 포트 분리 단계로 전환한다.

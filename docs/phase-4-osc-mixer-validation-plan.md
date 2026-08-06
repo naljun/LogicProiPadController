@@ -2,7 +2,7 @@
 
 ## 상태
 
-- 상태: 1채널 프로토타입 구현 중
+- 상태: 직접 OSC 검증 실패 — Mac MIDI Bridge로 복귀 결정
 - 시작일: 2026-08-06
 - 브랜치: `feature/osc-mixer-validation`
 
@@ -41,8 +41,8 @@
 
 ## 실제 Logic 검증 대기 항목
 
-- [ ] O00: Logic이 Bonjour 광고를 감지해 LogicPad 추가 알림을 표시하고 OSC 입출력 대상을 자동 연결한다.
-- [ ] O01: Logic이 iPad의 `/lpic/mixer/1/volume` float 메시지를 학습한다.
+- [x] O00: Logic이 Bonjour 광고를 감지해 LogicPad 장치를 연결한다.
+- [x] O01 실패 확인: LogicPad 연결 후에도 `/lpic/mixer/1/volume` float 메시지에 Logic이 반응하지 않는다.
 - [ ] O02: Relative 모드에서 위/아래 스와이프가 현재 볼륨을 연속적으로 증감한다.
 - [ ] O03: Touch `1.0`과 Release `0.0`이 같은 할당에 적용된다.
 - [ ] O04: Logic 직접 변경값이 iPad 값 표시와 마커에 반영된다.
@@ -57,10 +57,12 @@
 - 기존 MCU 및 CC Lab 회귀 테스트를 포함한 M1 11형 iPad 시뮬레이터 전체 테스트 통과
 - 실제 M1 11형 iPad용 서명 빌드 및 설치 성공
 - `LogicPad._osc._udp.local` 광고 변경 후 전체 테스트와 실제 M1 11형 iPad 재설치 통과
+- Mac의 `dns-sd`에서 `LogicPad._osc._udp.local`이 `SungJunui-iPad.local:9001`로 정상 해석됨
+- LogicPad 연결 상태에서 OSC Lab 볼륨 조작에 Logic이 반응하지 않음을 실제 기기에서 확인
 
 ## 2차 확장 게이트
 
-O01~O07이 모두 통과하면 8채널 Fader Bank, PAN, 선택, 그룹 및 Bank Left/Right를 구현한다. 트랙명 또는 Fader Bank 피드백이 지원되지 않으면 MCU를 제거하지 않는다.
+O01 실패로 직접 OSC 8채널 확장은 진행하지 않는다. 기존 MCU Mixer를 유지하고, 다음 단계에서 Mac MIDI Bridge로 MCU 포트와 일반 악기 MIDI 포트를 분리한다.
 
 ## Bonjour 검증 메모
 

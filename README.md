@@ -70,9 +70,9 @@ CC Assign의 기본 `Output`은 `Instrument`다. 제스처는 상대 방식 그�
 
 `OSC Lab`은 MCU를 제거하기 전 Logic의 공식 UDP/IPv4 OSC 제어와 피드백을 1채널로 검증한다. 앱에서 Mac의 IPv4 주소, Logic 수신 포트(기본 `9000`)와 iPad 피드백 포트(기본 `9001`)를 입력한다.
 
-Logic에는 OSC를 지원하는 내장 컨트롤 서피스 프로필을 추가한 뒤 장치 Inspector에서 Host Name을 iPad 주소로, Input Port를 `9000`, Output Port를 `9001`로 설정한다. Controller Assignments Expert View의 OSC 탭에서 앱에 표시된 Value, Touch/Release, Label, Value String 경로를 지정한다. Mackie Control의 Network 입력은 해제하고 CC Lab의 Instrument MIDI와 동시에 작동하는지 검증한다.
+실제 검증에서 앱의 Bonjour 광고와 LogicPad 장치 연결은 성공했지만, Logic의 내장 LogicPad 플러그인이 앱의 사용자 `/lpic/...` 경로에 반응하지 않았다. 따라서 직접 OSC Mixer 확장은 중단하고 기존 MCU Mixer를 유지한다.
 
-Logic의 OSC 프로필은 사전 정의된 컨트롤만 지원할 수 있으므로, 8채널 Fader Bank·트랙명 피드백까지 실제 검증되기 전에는 기존 MCU Mixer를 제거하지 않는다. 상세 절차와 판정 기준은 [Phase 4 OSC Mixer 검증 계획](docs/phase-4-osc-mixer-validation-plan.md)에 기록한다.
+MCU Mixer와 CC Lab 악기 MIDI를 동시에 사용하기 위한 다음 경로는 Mac MIDI Bridge의 포트 분리다. 상세 검증 결과는 [Phase 4 OSC Mixer 검증 계획](docs/phase-4-osc-mixer-validation-plan.md)에 기록한다.
 
 ## 개발 환경
 
