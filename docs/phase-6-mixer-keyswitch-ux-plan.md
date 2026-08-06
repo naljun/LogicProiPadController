@@ -2,7 +2,7 @@
 
 ## 상태
 
-- 상태: 구현 중
+- 상태: 완료
 - 시작일: 2026-08-06
 - 기준 브랜치: `feature/mac-midi-bridge-usb`
 - 작업 브랜치: `feature/mixer-keyswitch-ux`
@@ -73,9 +73,9 @@
 ### P3 — 회귀
 
 - [x] M1 11형 iPad 가로 레이아웃 확인
-- [ ] USB 우선 MCU Mixer·CC Lab 동시 동작
-- [ ] USB 분리 후 Network fallback 동시 동작
-- [ ] 문서 결과 갱신, 단계별 커밋 및 원격 push
+- [x] USB 우선 MCU Mixer·CC Lab 동시 동작
+- [x] USB 분리 후 Network fallback 동시 동작
+- [x] 문서 결과 갱신, 단계별 커밋 및 원격 push
 
 ## 자동 검증 기록
 
@@ -87,6 +87,7 @@
 ## 실기 검증 결과와 후속 항목
 
 - 2026-08-06: 사용자가 11형 M1 iPad에서 PAN 표시, 그룹 Solo/Mute, XY/Keyswitch 전환, Kontakt Note 제어, Toggle/Key 및 preset 동작을 정상으로 확인했다.
+- 2026-08-07: 후속 Phase 7 실기 검증에서 USB 우선 및 Network fallback 연결의 MCU Mixer·CC Lab 회귀가 없음을 확인했다.
 - 현재 Learn은 앱이 연결한 단일 MIDI 입력 source의 다음 Note On만 인식한다. Mac 또는 Logic에 연결된 임의의 키보드까지 자동 감시하지 않는다.
 - 임의 외부 키보드 Learn은 후속 저우선도 항목으로 둔다. 구현 후보는 Mac Bridge의 독립 Learn 입력 포트 또는 Logic 내부 Thru이며, MCU/Instrument 데이터와 섞이지 않는 전용 lane을 우선 검토한다.
 

@@ -1234,3 +1234,53 @@ Logic Pro 실기 검증과 감도 튜닝은 아직 진행 전이다. 이후 Xcod
 - [Phase 5 Mac MIDI Bridge 및 USB 연결 계획](docs/phase-5-mac-bridge-usb-plan.md)
 
 구현 결과 Wi-Fi를 끈 M1 iPad에서 USB/IDAM만으로 MCU Mixer와 CC Lab을 동시에 사용할 수 있었다. 메뉴 막대 Bridge의 MCU/Instrument 포트 분리, MCU 양방향 피드백, 앱 복귀, 케이블 재연결 후 IDAM 수동 활성화 복구 및 기존 Network MIDI 회귀 검증을 완료했다.
+
+---
+
+## 26. 현재 작업 목표
+
+### Phase 6 — Mixer 제스처·Keyswitch Grid·화면 공간 개선
+
+상태: 완료
+
+목표:
+
+- 실패한 OSC Lab을 제거하고 MCU Mixer와 CC Lab 중심으로 화면 공간을 재구성한다.
+- PAN의 L–R 범위와 현재 위치를 시각화하고, 볼륨 카드 그룹에 Solo/Mute 방향 제스처를 추가한다.
+- CC Lab 프리셋의 오른쪽 패널을 XY 또는 Kontakt용 Keyswitch Grid로 선택할 수 있게 한다.
+
+상세 계획과 검증 기록:
+
+- [Phase 6 Mixer 제스처·Keyswitch Grid·화면 공간 개선 계획](docs/phase-6-mixer-keyswitch-ux-plan.md)
+
+검증 결과 (2026-08-06~07):
+
+- 실제 11형 M1 iPad에서 PAN 표시, 단일·그룹 Solo/Mute와 Logic LED 피드백을 확인했다.
+- XY/Keyswitch 전환, Kontakt Note 제어, Toggle/Key 및 preset 동작을 확인했다.
+- USB 우선 및 Network fallback에서 MCU Mixer와 CC Lab의 기존 기능이 유지됨을 확인했다.
+- 임의 외부 키보드 MIDI Learn은 전용 입력 lane이 필요한 후속 저우선도 항목으로 남겼다.
+
+---
+
+## 27. 현재 작업 목표
+
+### Phase 7 — MCU 플러그인 파라미터 Controller
+
+상태: 완료
+
+목표:
+
+- 세 번째 `Controller` 화면에서 선택 트랙의 Insert 1~8을 탐색한다.
+- Logic이 제공하는 8개 MCU V-Pot 파라미터를 이름·값·ring 피드백과 함께 표시한다.
+- 노브를 상하 상대 드래그로 조작하고 Push, Page, Insert 및 Track 이동을 제공한다.
+- Controller를 떠날 때 PAN 모드로 복귀해 기존 MCU Mixer와 충돌하지 않게 한다.
+
+상세 계획과 검증 기록:
+
+- [Phase 7 MCU 플러그인 파라미터 Controller 계획](docs/phase-7-mcu-plugin-controller-plan.md)
+
+검증 결과 (2026-08-06~07):
+
+- M1 11형 iPad 시뮬레이터 전체 테스트와 실제 기기 서명 빌드·설치를 완료했다.
+- 실제 Logic에서 Insert 이름, 서드파티 EQ/Compressor 파라미터와 상대 노브 조작을 확인했다.
+- Controller 이탈 후 MCU PAN·볼륨 복귀와 USB·Network 양쪽 연결 동작을 확인했다.
