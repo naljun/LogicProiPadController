@@ -16,6 +16,7 @@
 ## 1차 구현 범위
 
 - UDP/IPv4 OSC float, int 및 string 메시지와 bundle 파싱
+- 피드백 UDP listener를 `LogicPad._osc._udp.local` Bonjour 서비스로 광고
 - Mac 호스트, Logic 수신 포트 및 iPad 피드백 포트 저장
 - 선택 트랙 볼륨용 OSC Lab 상대 스와이프
 - Value, Touch/Release, Label 및 Value String 경로 송수신
@@ -40,6 +41,7 @@
 
 ## 실제 Logic 검증 대기 항목
 
+- [ ] O00: Logic이 Bonjour 광고를 감지해 LogicPad 추가 알림을 표시하고 OSC 입출력 대상을 자동 연결한다.
 - [ ] O01: Logic이 iPad의 `/lpic/mixer/1/volume` float 메시지를 학습한다.
 - [ ] O02: Relative 모드에서 위/아래 스와이프가 현재 볼륨을 연속적으로 증감한다.
 - [ ] O03: Touch `1.0`과 Release `0.0`이 같은 할당에 적용된다.
@@ -54,7 +56,14 @@
 - 큰 signed 증분의 normalized float 분할과 합계 보존 테스트 통과
 - 기존 MCU 및 CC Lab 회귀 테스트를 포함한 M1 11형 iPad 시뮬레이터 전체 테스트 통과
 - 실제 M1 11형 iPad용 서명 빌드 및 설치 성공
+- `LogicPad._osc._udp.local` 광고 변경 후 전체 테스트와 실제 M1 11형 iPad 재설치 통과
 
 ## 2차 확장 게이트
 
 O01~O07이 모두 통과하면 8채널 Fader Bank, PAN, 선택, 그룹 및 Bank Left/Right를 구현한다. 트랙명 또는 Fader Bank 피드백이 지원되지 않으면 MCU를 제거하지 않는다.
+
+## Bonjour 검증 메모
+
+- LogicPad는 일반 MIDI 입출력 포트를 수동 선택하는 장치가 아니다. iPad의 OSC 수신 포트를 `_osc._udp`로 광고하면 Logic이 주소와 포트를 자동 구성해야 한다.
+- 수동으로 추가한 오프라인 LogicPad와 자동 발견 장치가 중복될 수 있으므로 실제 검증 전에 수동 장치를 제거한다.
+- 자동 발견 후에도 내장 LogicPad 플러그인이 `/lpic/...` 사용자 경로를 받지 못하면 OSC 확장을 중단하고 Mac MIDI Bridge 계획으로 복귀한다.

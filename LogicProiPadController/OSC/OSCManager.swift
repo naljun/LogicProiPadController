@@ -105,6 +105,20 @@ final class OSCManager: ObservableObject {
         do {
             let listener = try NWListener(using: .udp, on: receivePort)
             self.listener = listener
+            listener.service = NWListener.Service(name: "LogicPad", type: "_osc._udp")
+            listener.serviceRegistrationUpdateHandler = { [weak self] update in
+                Task { @MainActor in
+                    guard let self else { return }
+                    switch update {
+                    case let .add(endpoint):
+                        self.lastReceived = "Bonjour: \(endpoint)"
+                    case .remove:
+                        break
+                    @unknown default:
+                        break
+                    }
+                }
+            }
             listener.stateUpdateHandler = { [weak self] state in
                 Task { @MainActor in
                     guard let self else { return }
