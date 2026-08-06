@@ -2,7 +2,7 @@
 
 ## 상태
 
-- 상태: 구현 중
+- 상태: 완료
 - 시작일: 2026-08-06
 - 기준 브랜치: `feature/mixer-keyswitch-ux`
 - 작업 브랜치: `feature/mcu-plugin-controller`
@@ -42,10 +42,10 @@
 
 - [x] M1 11형 iPad 시뮬레이터 전체 테스트
 - [x] 실제 M1 iPad 서명 빌드 및 설치
-- [ ] Logic에서 Insert 이름과 서드파티 EQ/Compressor 파라미터 확인
-- [ ] Controller 이탈 후 MCU PAN·볼륨 회귀 확인
-- [ ] USB 우선과 Network fallback 실기 확인
-- [ ] 문서 갱신, 단계별 커밋 및 원격 push
+- [x] Logic에서 Insert 이름과 서드파티 EQ/Compressor 파라미터 확인
+- [x] Controller 이탈 후 MCU PAN·볼륨 회귀 확인
+- [x] USB 우선과 Network fallback 실기 확인
+- [x] 문서 갱신, 단계별 커밋 및 원격 push
 
 ## 완료 조건
 
@@ -58,3 +58,4 @@
 - 2026-08-06: M1 11형 iPad 시뮬레이터 전체 테스트 통과.
 - V-Pot·Push·Assignment·Cursor 인코딩, Insert/Track 전환 순서, LCD/ring 상태와 Mixer/Controller 수신 격리를 단위 테스트로 확인했다.
 - 2026-08-06: 연결된 M1 iPad 대상 서명 빌드 및 앱 설치 성공.
+- 2026-08-07: 실제 Logic에서 Insert 및 플러그인 파라미터 조작, MCU Mixer 복귀, USB와 Network 연결 동작을 확인했다.
