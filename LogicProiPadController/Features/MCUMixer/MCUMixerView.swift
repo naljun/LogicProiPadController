@@ -69,7 +69,8 @@ struct MCUMixerView: View {
                     channel: channel,
                     selectedControlTargets: controlSelection.selectedTargets,
                     onPressBegan: beginCardPress,
-                    onPressEnded: endCardPress
+                    onPressEnded: endCardPress,
+                    onDirectionalAction: performDirectionalAction
                 )
                 .accessibilityLabel(channel.trackName.isEmpty ? "Channel \(channel.slot + 1)" : channel.trackName)
                 .accessibilityHint("Select pan or volume for relative swipe control")
@@ -173,6 +174,14 @@ struct MCUMixerView: View {
         controlSelection.endPress(target)
     }
 
+    private func performDirectionalAction(
+        _ target: MCUControlTarget,
+        _ action: MCUDirectionalAction
+    ) {
+        guard target.kind == .volume, selectedControlKind == .volume else { return }
+        midiManager.toggleMCUButton(action.button, slots: selectedSlots)
+    }
+
     private var controlsSection: some View {
         HStack(spacing: 20) {
             Text("Sensitivity")
@@ -205,6 +214,7 @@ private struct MCUChannelStrip: View {
     let selectedControlTargets: Set<MCUControlTarget>
     let onPressBegan: (MCUControlTarget) -> Void
     let onPressEnded: (MCUControlTarget) -> Void
+    let onDirectionalAction: (MCUControlTarget, MCUDirectionalAction) -> Void
 
     var body: some View {
         VStack(spacing: 8) {
@@ -214,7 +224,8 @@ private struct MCUChannelStrip: View {
                     target: .pan(slot: channel.slot),
                     isSelected: selectedControlTargets.contains(.pan(slot: channel.slot)),
                     onBegan: onPressBegan,
-                    onEnded: onPressEnded
+                    onEnded: onPressEnded,
+                    onDirectionalAction: onDirectionalAction
                 )
 
             MCUVolumeCard(channel: channel)
@@ -222,7 +233,8 @@ private struct MCUChannelStrip: View {
                     target: .volume(slot: channel.slot),
                     isSelected: selectedControlTargets.contains(.volume(slot: channel.slot)),
                     onBegan: onPressBegan,
-                    onEnded: onPressEnded
+                    onEnded: onPressEnded,
+                    onDirectionalAction: onDirectionalAction
                 )
 
             Text(channel.trackName.isEmpty ? "CH \(channel.slot + 1)" : channel.trackName)
@@ -243,10 +255,24 @@ private struct MCUPanCard: View {
                 .font(.caption.weight(.semibold))
             HStack(spacing: 5) {
                 Text("L")
-                Circle()
-                    .fill(channel.hasPanFeedback ? Color.orange : Color.gray)
-                    .frame(width: 14, height: 14)
-                    .offset(x: panOffset)
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        Capsule()
+                            .fill(.secondary.opacity(0.18))
+                        Rectangle()
+                            .fill(.secondary.opacity(0.45))
+                            .frame(width: 1, height: 12)
+                            .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
+                        Circle()
+                            .fill(channel.hasPanFeedback ? Color.orange : Color.gray)
+                            .frame(width: 14, height: 14)
+                            .position(
+                                x: markerX(width: geometry.size.width),
+                                y: geometry.size.height / 2
+                            )
+                    }
+                }
+                .frame(height: 18)
                 Text("R")
             }
             .font(.caption2)
@@ -254,8 +280,10 @@ private struct MCUPanCard: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var panOffset: CGFloat {
-        CGFloat((Double(channel.panPosition ?? 6) / 11.0) - 0.5) * 28
+    private func markerX(width: CGFloat) -> CGFloat {
+        let radius: CGFloat = 7
+        let usableWidth = max(width - radius * 2, 0)
+        return radius + CGFloat(MCUPanGeometry.normalizedPosition(channel.panPosition)) * usableWidth
     }
 }
 
@@ -278,8 +306,21 @@ private struct MCUVolumeCard: View {
                 .font(.caption.monospaced())
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+
+            HStack(spacing: 4) {
+                stateBadge("S", isActive: channel.isSoloed, color: .yellow)
+                stateBadge("M", isActive: channel.isMuted, color: .red)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func stateBadge(_ title: String, isActive: Bool, color: Color) -> some View {
+        Text(title)
+            .font(.caption2.bold())
+            .foregroundStyle(isActive ? Color.black : Color.secondary)
+            .frame(width: 20, height: 16)
+            .background(isActive ? color : Color.secondary.opacity(0.12), in: Capsule())
     }
 }
 
@@ -288,13 +329,15 @@ private extension View {
         target: MCUControlTarget,
         isSelected: Bool,
         onBegan: @escaping (MCUControlTarget) -> Void,
-        onEnded: @escaping (MCUControlTarget) -> Void
+        onEnded: @escaping (MCUControlTarget) -> Void,
+        onDirectionalAction: @escaping (MCUControlTarget, MCUDirectionalAction) -> Void
     ) -> some View {
         modifier(MCUControlPressModifier(
             target: target,
             isSelected: isSelected,
             onBegan: onBegan,
-            onEnded: onEnded
+            onEnded: onEnded,
+            onDirectionalAction: onDirectionalAction
         ))
     }
 }
@@ -304,7 +347,9 @@ private struct MCUControlPressModifier: ViewModifier {
     let isSelected: Bool
     let onBegan: (MCUControlTarget) -> Void
     let onEnded: (MCUControlTarget) -> Void
+    let onDirectionalAction: (MCUControlTarget, MCUDirectionalAction) -> Void
     @State private var isPressing = false
+    @State private var directionalAction: MCUDirectionalAction?
 
     func body(content: Content) -> some View {
         content
@@ -317,16 +362,38 @@ private struct MCUControlPressModifier: ViewModifier {
                 RoundedRectangle(cornerRadius: 14)
                     .stroke(isSelected ? Color.indigo : Color.clear, lineWidth: 3)
             )
+            .overlay(alignment: directionalAction == .mute ? .bottom : .top) {
+                if let directionalAction {
+                    Text(directionalAction == .solo ? "SOLO" : "MUTE")
+                        .font(.caption.bold())
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .foregroundStyle(.white)
+                        .background(
+                            directionalAction == .solo ? Color.orange : Color.red,
+                            in: Capsule()
+                        )
+                        .padding(6)
+                }
+            }
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { _ in
-                        guard !isPressing else { return }
-                        isPressing = true
-                        onBegan(target)
+                    .onChanged { value in
+                        if !isPressing {
+                            isPressing = true
+                            onBegan(target)
+                        }
+                        directionalAction = target.kind == .volume
+                            ? MCUDirectionalGesture.action(for: value.translation)
+                            : nil
                     }
                     .onEnded { _ in
+                        let action = directionalAction
                         finishPress()
+                        if let action {
+                            onDirectionalAction(target, action)
+                        }
                     }
             )
             .onDisappear { finishPress() }
@@ -335,6 +402,7 @@ private struct MCUControlPressModifier: ViewModifier {
     private func finishPress() {
         guard isPressing else { return }
         isPressing = false
+        directionalAction = nil
         onEnded(target)
     }
 }

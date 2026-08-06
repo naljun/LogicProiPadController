@@ -58,6 +58,18 @@ final class MCUProtocolTests: XCTestCase {
         XCTAssertNil(MCUProtocol.select(slot: 8, isPressed: true))
     }
 
+    func testSoloMuteButtonEncoding() {
+        XCTAssertEqual(
+            MCUProtocol.button(slot: 0, button: .solo, isPressed: true),
+            [0x90, 0x08, 0x7F]
+        )
+        XCTAssertEqual(
+            MCUProtocol.button(slot: 7, button: .mute, isPressed: false),
+            [0x90, 0x17, 0x00]
+        )
+        XCTAssertNil(MCUProtocol.button(slot: 8, button: .solo, isPressed: true))
+    }
+
     func testRelativePanEncoding() {
         XCTAssertEqual(MCUProtocol.pan(slot: 0, delta: 1), [[0xB0, 0x10, 0x01]])
         XCTAssertEqual(MCUProtocol.pan(slot: 7, delta: -1), [[0xB0, 0x17, 0x41]])
@@ -97,6 +109,20 @@ final class MCUProtocolTests: XCTestCase {
         ])
     }
 
+    func testSoloMuteLEDFeedbackParsing() {
+        var parser = MCUMessageParser()
+
+        XCTAssertEqual(
+            parser.consume([0x90, 0x08, 0x7F, 0x10, 0x7F, 0x08, 0x00, 0x80, 0x10, 0x00]),
+            [
+                .button(slot: 0, button: .solo, isOn: true),
+                .button(slot: 0, button: .mute, isOn: true),
+                .button(slot: 0, button: .solo, isOn: false),
+                .button(slot: 0, button: .mute, isOn: false)
+            ]
+        )
+    }
+
     func testSplitLCDSystemExclusiveParsing() {
         var parser = MCUMessageParser()
 
@@ -123,11 +149,15 @@ final class MCUControllerStateTests: XCTestCase {
         state.apply(.pan(slot: 0, position: 6))
         state.apply(.lcd(offset: 0, bytes: Array("Track 1".utf8)))
         state.apply(.lcd(offset: 56, bytes: Array("-6.0dB ".utf8)))
+        state.apply(.button(slot: 0, button: .solo, isOn: true))
+        state.apply(.button(slot: 0, button: .mute, isOn: true))
 
         XCTAssertEqual(state.channels[0].faderValue, 12_345)
         XCTAssertEqual(state.channels[0].panPosition, 6)
         XCTAssertEqual(state.channels[0].trackName, "Track 1")
         XCTAssertEqual(state.channels[0].displayText, "-6.0dB")
+        XCTAssertTrue(state.channels[0].isSoloed)
+        XCTAssertTrue(state.channels[0].isMuted)
     }
 
     func testBankChangeClearsStaleFeedback() {
@@ -135,6 +165,8 @@ final class MCUControllerStateTests: XCTestCase {
         state.apply(.fader(slot: 0, value: 8_192))
         state.apply(.pan(slot: 0, position: 4))
         state.apply(.lcd(offset: 0, bytes: Array("Track 1".utf8)))
+        state.apply(.button(slot: 0, button: .solo, isOn: true))
+        state.apply(.button(slot: 0, button: .mute, isOn: true))
 
         state.resetForBankChange()
 
@@ -142,6 +174,34 @@ final class MCUControllerStateTests: XCTestCase {
         XCTAssertFalse(state.channels[0].hasPanFeedback)
         XCTAssertEqual(state.channels[0].trackName, "")
         XCTAssertEqual(state.channels[0].displayText, "")
+        XCTAssertFalse(state.channels[0].isSoloed)
+        XCTAssertFalse(state.channels[0].isMuted)
+    }
+}
+
+final class MCUDirectionalGestureTests: XCTestCase {
+    func testVerticalThresholdAndDirection() {
+        XCTAssertNil(MCUDirectionalGesture.action(for: CGSize(width: 0, height: -43)))
+        XCTAssertEqual(
+            MCUDirectionalGesture.action(for: CGSize(width: 3, height: -44)),
+            .solo
+        )
+        XCTAssertEqual(
+            MCUDirectionalGesture.action(for: CGSize(width: 3, height: 44)),
+            .mute
+        )
+    }
+
+    func testHorizontalMovementDoesNotCreateAction() {
+        XCTAssertNil(MCUDirectionalGesture.action(for: CGSize(width: 80, height: -60)))
+        XCTAssertNil(MCUDirectionalGesture.action(for: CGSize(width: -80, height: 60)))
+    }
+
+    func testPanRangeMapsLeftCenterRight() {
+        XCTAssertEqual(MCUPanGeometry.normalizedPosition(1), 0)
+        XCTAssertEqual(MCUPanGeometry.normalizedPosition(6), 0.5)
+        XCTAssertEqual(MCUPanGeometry.normalizedPosition(11), 1)
+        XCTAssertEqual(MCUPanGeometry.normalizedPosition(nil), 0.5)
     }
 }
 

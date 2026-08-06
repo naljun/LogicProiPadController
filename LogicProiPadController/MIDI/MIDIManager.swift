@@ -247,6 +247,17 @@ final class MIDIManager: ObservableObject {
         }
     }
 
+    func toggleMCUButton(_ button: MCUChannelButton, slots: Set<Int>) {
+        guard isMCUReady else { return }
+        for slot in slots.sorted() {
+            guard let press = MCUProtocol.button(slot: slot, button: button, isPressed: true),
+                  let release = MCUProtocol.button(slot: slot, button: button, isPressed: false) else { continue }
+            let name = button == .solo ? "Solo" : "Mute"
+            sendMCU(press, diagnostic: "\(name) · CH \(slot + 1)")
+            sendMCU(release, diagnostic: "\(name) · CH \(slot + 1)")
+        }
+    }
+
     func endMCUTouch() {
         let slots = touchedMCUSlots
         touchedMCUSlots.removeAll()
@@ -360,6 +371,9 @@ final class MIDIManager: ObservableObject {
                 lastMCUReceived = "Pan \(slot + 1) · \(position)"
             case let .lcd(offset, bytes):
                 lastMCUReceived = "LCD \(offset) · \(bytes.count) bytes"
+            case let .button(slot, button, isOn):
+                let name = button == .solo ? "Solo" : "Mute"
+                lastMCUReceived = "\(name) \(slot + 1) · \(isOn ? "On" : "Off")"
             }
         }
     }

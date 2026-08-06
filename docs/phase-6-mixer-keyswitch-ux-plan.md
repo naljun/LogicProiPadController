@@ -57,9 +57,9 @@
 
 ### P1 — MCU 조작
 
-- [ ] PAN L/Center/R 위치 계산 및 실제 표시
-- [ ] Solo/Mute MCU encode·LED feedback parse
-- [ ] 방향 임계값·취소·그룹 적용·한 번 실행 테스트
+- [x] PAN L/Center/R 위치 계산 및 실제 표시
+- [x] Solo/Mute MCU encode·LED feedback parse
+- [x] 방향 임계값·취소·그룹 적용·한 번 실행 테스트
 - [ ] 실제 Logic에서 단일/그룹 Solo/Mute 및 bank reset 확인
 
 ### P2 — Keyswitch Grid

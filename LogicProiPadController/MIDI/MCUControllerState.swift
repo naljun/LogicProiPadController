@@ -5,6 +5,41 @@ enum MCUControlKind: Equatable {
     case volume
 }
 
+enum MCUChannelButton: Equatable {
+    case solo
+    case mute
+}
+
+enum MCUDirectionalAction: Equatable {
+    case solo
+    case mute
+
+    var button: MCUChannelButton {
+        switch self {
+        case .solo: .solo
+        case .mute: .mute
+        }
+    }
+}
+
+enum MCUDirectionalGesture {
+    static let threshold: CGFloat = 44
+
+    static func action(for translation: CGSize) -> MCUDirectionalAction? {
+        let horizontal = abs(translation.width)
+        let vertical = abs(translation.height)
+        guard vertical >= threshold, vertical > horizontal else { return nil }
+        return translation.height < 0 ? .solo : .mute
+    }
+}
+
+enum MCUPanGeometry {
+    static func normalizedPosition(_ position: Int?) -> Double {
+        guard let position else { return 0.5 }
+        return min(max(Double(position - 1) / 10, 0), 1)
+    }
+}
+
 enum MCUControlTarget: Hashable {
     case pan(slot: Int)
     case volume(slot: Int)
@@ -56,6 +91,8 @@ struct MCUChannelState: Identifiable, Equatable {
     var panPosition: Int?
     var trackName: String
     var displayText: String
+    var isSoloed: Bool
+    var isMuted: Bool
 
     var id: Int { slot }
     var hasFeedback: Bool { faderValue != nil }
@@ -67,7 +104,15 @@ struct MCUChannelState: Identifiable, Equatable {
 
 struct MCUControllerState: Equatable {
     private(set) var channels: [MCUChannelState] = (0..<8).map {
-        MCUChannelState(slot: $0, faderValue: nil, panPosition: nil, trackName: "", displayText: "")
+        MCUChannelState(
+            slot: $0,
+            faderValue: nil,
+            panPosition: nil,
+            trackName: "",
+            displayText: "",
+            isSoloed: false,
+            isMuted: false
+        )
     }
     private var lcdBytes = Array(repeating: UInt8(ascii: " "), count: 112)
 
@@ -85,6 +130,12 @@ struct MCUControllerState: Equatable {
                 lcdBytes[offset + index] = byte >= 0x20 && byte <= 0x7E ? byte : UInt8(ascii: " ")
             }
             refreshLCDText()
+        case let .button(slot, button, isOn):
+            guard channels.indices.contains(slot) else { return }
+            switch button {
+            case .solo: channels[slot].isSoloed = isOn
+            case .mute: channels[slot].isMuted = isOn
+            }
         }
     }
 
@@ -100,6 +151,8 @@ struct MCUControllerState: Equatable {
             channels[index].panPosition = nil
             channels[index].trackName = ""
             channels[index].displayText = ""
+            channels[index].isSoloed = false
+            channels[index].isMuted = false
         }
     }
 

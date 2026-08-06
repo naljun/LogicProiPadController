@@ -4,6 +4,7 @@ enum MCUMessage: Equatable {
     case fader(slot: Int, value: Int)
     case pan(slot: Int, position: Int)
     case lcd(offset: Int, bytes: [UInt8])
+    case button(slot: Int, button: MCUChannelButton, isOn: Bool)
 }
 
 struct MCUProtocol {
@@ -27,6 +28,12 @@ struct MCUProtocol {
     static func select(slot: Int, isPressed: Bool) -> [UInt8]? {
         guard (0..<8).contains(slot) else { return nil }
         return [0x90, 0x18 + UInt8(slot), isPressed ? 0x7F : 0x00]
+    }
+
+    static func button(slot: Int, button: MCUChannelButton, isPressed: Bool) -> [UInt8]? {
+        guard (0..<8).contains(slot) else { return nil }
+        let baseNote: UInt8 = button == .solo ? 0x08 : 0x10
+        return [0x90, baseNote + UInt8(slot), isPressed ? 0x7F : 0x00]
     }
 
     static func pan(slot: Int, delta: Int) -> [[UInt8]] {
@@ -118,6 +125,14 @@ struct MCUMessageParser {
                       (0x30...0x37).contains(dataBytes[0]) {
                 let slot = Int(dataBytes[0] - 0x30)
                 messages.append(.pan(slot: slot, position: Int(dataBytes[1] & 0x0F)))
+            } else if messageType == 0x90 || messageType == 0x80 {
+                let note = dataBytes[0]
+                let isOn = messageType == 0x90 && dataBytes[1] != 0
+                if (0x08...0x0F).contains(note) {
+                    messages.append(.button(slot: Int(note - 0x08), button: .solo, isOn: isOn))
+                } else if (0x10...0x17).contains(note) {
+                    messages.append(.button(slot: Int(note - 0x10), button: .mute, isOn: isOn))
+                }
             }
             dataBytes.removeAll(keepingCapacity: true)
         }
