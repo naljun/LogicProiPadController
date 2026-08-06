@@ -25,6 +25,7 @@
 		010000000000000000000010 /* CCLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000012 /* CCLabView.swift */; };
 		010000000000000000000011 /* CCLabTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000013 /* CCLabTests.swift */; };
 		010000000000000000000016 /* BridgeFrameCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000018 /* BridgeFrameCodec.swift */; };
+		010000000000000000000017 /* MCUPluginControllerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000019 /* MCUPluginControllerView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -58,6 +59,7 @@
 		020000000000000000000012 /* CCLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CCLabView.swift; sourceTree = "<group>"; };
 		020000000000000000000013 /* CCLabTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CCLabTests.swift; sourceTree = "<group>"; };
 		020000000000000000000018 /* BridgeFrameCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BridgeFrameCodec.swift; path = MacBridge/Sources/BridgeProtocol/BridgeFrameCodec.swift; sourceTree = SOURCE_ROOT; };
+		020000000000000000000019 /* MCUPluginControllerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCUPluginControllerView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -115,6 +117,7 @@
 				050000000000000000000005 /* RelativeFader */,
 				05000000000000000000000A /* MCUMixer */,
 				05000000000000000000000B /* CCLab */,
+				05000000000000000000000C /* MCUPluginController */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -183,6 +186,14 @@
 				020000000000000000000012 /* CCLabView.swift */,
 			);
 			path = CCLab;
+			sourceTree = "<group>";
+		};
+		05000000000000000000000C /* MCUPluginController */ = {
+			isa = PBXGroup;
+			children = (
+				020000000000000000000019 /* MCUPluginControllerView.swift */,
+			);
+			path = MCUPluginController;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -296,6 +307,7 @@
 				01000000000000000000000F /* CCLabModel.swift in Sources */,
 				010000000000000000000010 /* CCLabView.swift in Sources */,
 				010000000000000000000016 /* BridgeFrameCodec.swift in Sources */,
+				010000000000000000000017 /* MCUPluginControllerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

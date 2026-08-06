@@ -21,6 +21,7 @@ Logic Pro의 현재 값을 덮어쓰지 않고 손가락 이동량만 전송하�
 - CC Lab 4개 세로 상대 패드와 프리셋별 XY/Keyswitch Grid
 - MIDI 채널별 CC/Pitch Bend Assign, Logic 절대 피드백 및 프리셋
 - CC Hold/Return과 XY 크로스헤어
+- 선택 트랙 Insert와 8개 MCU Plug-in 파라미터 Controller
 
 ## CC Lab 연결
 
@@ -37,6 +38,14 @@ Logic Pro의 현재 값을 덮어쓰지 않고 손가락 이동량만 전송하�
 상세한 실제 기기 검증 절차와 결과는 [Phase 0 Logic 검증 계획](docs/phase-0-logic-validation-plan.md)에 기록한다.
 
 현재 상대값 인코딩은 2의 보수 방식이다. 양수 `1...63`, 음수 `127...65`를 사용한다.
+
+## MCU Plug-in Controller
+
+`Controller` 화면은 현재 선택 트랙의 Insert 효과와 자동화 가능한 파라미터를 Mackie Control Plug-in Edit 방식으로 조작한다. 화면에 들어가면 Insert 1~8 목록이 표시되고, 플러그인을 선택하면 Logic이 제공하는 순서의 파라미터 8개가 한 행에 나타난다.
+
+노브를 위로 드래그하면 증가하고 아래로 드래그하면 감소한다. 첫 터치는 값을 보내지 않는다. `Push`는 해당 파라미터의 기본값 복귀 또는 On/Off 토글로 동작한다. Page 버튼은 파라미터 8개 단위 페이지를, Insert 버튼은 이전/다음 Insert를, Track 버튼은 이전/다음 트랙을 선택한다. `Name / Value`로 Logic LCD 표시를 전환한다.
+
+일부 서드파티 플러그인은 파라미터 텍스트를 제공하지 않아 `Control #n` 또는 숫자 값으로 표시될 수 있다. Controller를 떠나면 앱이 PAN 모드로 복귀하며 새 Logic PAN 피드백 전에는 기존 플러그인 ring 값을 PAN으로 사용하지 않는다. 구현 및 검증 상태는 [Phase 7 계획](docs/phase-7-mcu-plugin-controller-plan.md)에 기록한다.
 
 ## MCU Mixer 연결
 

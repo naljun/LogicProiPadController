@@ -81,6 +81,26 @@ final class MCUProtocolTests: XCTestCase {
         XCTAssertTrue(MCUProtocol.pan(slot: 0, delta: 0).isEmpty)
     }
 
+    func testPluginVPotAndPushEncoding() {
+        XCTAssertEqual(MCUProtocol.vPot(slot: 0, delta: 1), [[0xB0, 0x10, 0x01]])
+        XCTAssertEqual(MCUProtocol.vPot(slot: 7, delta: -1), [[0xB0, 0x17, 0x41]])
+        XCTAssertEqual(MCUProtocol.vPotPush(slot: 0, isPressed: true), [0x90, 0x20, 0x7F])
+        XCTAssertEqual(MCUProtocol.vPotPush(slot: 7, isPressed: false), [0x90, 0x27, 0x00])
+        XCTAssertNil(MCUProtocol.vPotPush(slot: 8, isPressed: true))
+    }
+
+    func testPluginGlobalButtonEncodingAndTransitions() {
+        XCTAssertEqual(MCUProtocol.globalButton(.track, isPressed: true), [0x90, 0x28, 0x7F])
+        XCTAssertEqual(MCUProtocol.globalButton(.plugin, isPressed: false), [0x90, 0x2B, 0x00])
+        XCTAssertEqual(MCUProtocol.globalButton(.nameValue, isPressed: true), [0x90, 0x34, 0x7F])
+        XCTAssertEqual(MCUProtocol.globalButton(.cursorUp, isPressed: true), [0x90, 0x60, 0x7F])
+        XCTAssertEqual(MCUProtocol.globalButton(.cursorRight, isPressed: false), [0x90, 0x63, 0x00])
+        XCTAssertEqual(MCUPluginTransition.insertSelection, [.track, .plugin, .plugin])
+        XCTAssertEqual(MCUPluginTransition.track(.previous), [.track, .channelLeft, .plugin, .plugin])
+        XCTAssertEqual(MCUPluginTransition.track(.next), [.track, .channelRight, .plugin, .plugin])
+        XCTAssertEqual(MCUPluginTransition.restorePan, [.pan])
+    }
+
     func testRelativeFaderAdjustmentIsClamped() {
         XCTAssertEqual(MCUProtocol.adjustedFaderValue(currentValue: 100, delta: 25), 125)
         XCTAssertEqual(MCUProtocol.adjustedFaderValue(currentValue: 10, delta: -100), 0)
@@ -176,6 +196,63 @@ final class MCUControllerStateTests: XCTestCase {
         XCTAssertEqual(state.channels[0].displayText, "")
         XCTAssertFalse(state.channels[0].isSoloed)
         XCTAssertFalse(state.channels[0].isMuted)
+    }
+
+    func testPrepareForPanFeedbackKeepsFaderButClearsDisplayAndRing() {
+        var state = MCUControllerState()
+        state.apply(.fader(slot: 0, value: 8_192))
+        state.apply(.pan(slot: 0, position: 6))
+        state.apply(.lcd(offset: 0, bytes: Array("Track 1".utf8)))
+
+        state.prepareForPanFeedback()
+
+        XCTAssertEqual(state.channels[0].faderValue, 8_192)
+        XCTAssertNil(state.channels[0].panPosition)
+        XCTAssertEqual(state.channels[0].trackName, "")
+    }
+}
+
+final class MCUPluginControllerStateTests: XCTestCase {
+    func testFeedbackRoutingKeepsPluginLCDAndRingOutOfMixer() {
+        XCTAssertEqual(
+            MCUFeedbackRoute.route(for: .lcd(offset: 0, bytes: []), context: .pluginController),
+            .pluginController
+        )
+        XCTAssertEqual(
+            MCUFeedbackRoute.route(for: .pan(slot: 0, position: 6), context: .pluginController),
+            .pluginController
+        )
+        XCTAssertEqual(
+            MCUFeedbackRoute.route(for: .fader(slot: 0, value: 100), context: .pluginController),
+            .mixer
+        )
+        XCTAssertEqual(
+            MCUFeedbackRoute.route(for: .lcd(offset: 0, bytes: []), context: .mixer),
+            .mixer
+        )
+    }
+
+    func testLCDAndRingFeedbackAreStoredInPluginSlots() {
+        var state = MCUPluginControllerState()
+        state.apply(.lcd(offset: 0, bytes: Array("Thresh ".utf8)))
+        state.apply(.lcd(offset: 56, bytes: Array("-12 dB ".utf8)))
+        state.apply(.pan(slot: 0, position: 6))
+
+        XCTAssertEqual(state.parameters[0].upperText, "Thresh")
+        XCTAssertEqual(state.parameters[0].lowerText, "-12 dB")
+        XCTAssertEqual(state.parameters[0].ringPosition, 6)
+        XCTAssertEqual(state.parameters[0].normalizedRingPosition, 0.5)
+    }
+
+    func testResetClearsOnlyPluginFeedback() {
+        var state = MCUPluginControllerState()
+        state.apply(.lcd(offset: 0, bytes: Array("Ratio  ".utf8)))
+        state.apply(.pan(slot: 0, position: 9))
+
+        state.reset()
+
+        XCTAssertEqual(state.parameters[0].upperText, "")
+        XCTAssertNil(state.parameters[0].ringPosition)
     }
 }
 

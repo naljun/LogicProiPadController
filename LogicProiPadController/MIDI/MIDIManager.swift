@@ -41,6 +41,9 @@ final class MIDIManager: ObservableObject {
     @Published private(set) var networkConnectionCount = 0
     @Published private(set) var isMCUInputConnected = false
     @Published private(set) var mcuState = MCUControllerState()
+    @Published private(set) var pluginControllerState = MCUPluginControllerState()
+    @Published private(set) var mcuDisplayContext = MCUDisplayContext.mixer
+    @Published private(set) var isPluginTransitioning = false
     @Published private(set) var lastMCUReceived = "—"
     @Published private(set) var lastMCUSent = "—"
     @Published private(set) var lastTransportSend = "—"
@@ -60,6 +63,7 @@ final class MIDIManager: ObservableObject {
     private var bridgeFrameDecoder = BridgeFrameStreamDecoder()
     private var networkBridgeLastSeen: Date?
     private var touchedMCUSlots: Set<Int> = []
+    private var pluginTransitionTask: Task<Void, Never>?
     private var isMIDIActive = true
 
     var selectedDestination: MIDIDestination? {
@@ -130,8 +134,13 @@ final class MIDIManager: ObservableObject {
     func setNetworkSessionEnabled(_ isEnabled: Bool) {
         isMIDIActive = isEnabled
         if !isEnabled {
+            pluginTransitionTask?.cancel()
+            pluginTransitionTask = nil
+            isPluginTransitioning = false
             endMCUTouch()
             mcuState.resetForBankChange()
+            pluginControllerState.reset()
+            mcuDisplayContext = .mixer
             mcuParser = MCUMessageParser()
             genericMIDIParser = GenericMIDIParser()
             noteParser = MIDINoteParser()
@@ -284,6 +293,80 @@ final class MIDIManager: ObservableObject {
         }
     }
 
+    func enterMCUPluginInsertSelection() {
+        guard isMCUReady else { return }
+        mcuDisplayContext = .pluginController
+        pluginControllerState.reset()
+        runPluginTransition(MCUPluginTransition.insertSelection, diagnostic: "Plugin Inserts")
+    }
+
+    func restoreMCUMixerPan() {
+        pluginTransitionTask?.cancel()
+        pluginTransitionTask = nil
+        isPluginTransitioning = false
+        mcuDisplayContext = .mixer
+        pluginControllerState.reset()
+        mcuState.prepareForPanFeedback()
+        guard isMCUReady else { return }
+        sendGlobalMCUButton(.pan, diagnostic: "Restore Pan")
+    }
+
+    func changeMCUPluginTrack(_ direction: MCUTrackDirection) {
+        guard isMCUReady else { return }
+        mcuDisplayContext = .pluginController
+        pluginControllerState.reset()
+        runPluginTransition(
+            MCUPluginTransition.track(direction),
+            diagnostic: direction == .previous ? "Previous Track Inserts" : "Next Track Inserts"
+        )
+    }
+
+    func selectMCUPluginInsert(slot: Int) {
+        guard isMCUReady,
+              let press = MCUProtocol.vPotPush(slot: slot, isPressed: true),
+              let release = MCUProtocol.vPotPush(slot: slot, isPressed: false) else { return }
+        pluginControllerState.reset()
+        sendMCU(press, diagnostic: "Edit Insert \(slot + 1)")
+        sendMCU(release, diagnostic: "Edit Insert \(slot + 1)")
+    }
+
+    func adjustMCUPluginParameter(slot: Int, delta: Int) {
+        guard isMCUReady, mcuDisplayContext == .pluginController, delta != 0 else { return }
+        for bytes in MCUProtocol.vPot(slot: slot, delta: delta) {
+            sendMCU(bytes, diagnostic: "Parameter \(slot + 1) · \(delta)")
+        }
+    }
+
+    func pushMCUPluginParameter(slot: Int) {
+        guard isMCUReady,
+              mcuDisplayContext == .pluginController,
+              let press = MCUProtocol.vPotPush(slot: slot, isPressed: true),
+              let release = MCUProtocol.vPotPush(slot: slot, isPressed: false) else { return }
+        sendMCU(press, diagnostic: "Parameter \(slot + 1) Push")
+        sendMCU(release, diagnostic: "Parameter \(slot + 1) Push")
+    }
+
+    func changeMCUPluginPage(_ direction: MCUParameterDirection) {
+        pluginControllerState.reset()
+        sendGlobalMCUButton(
+            direction == .previous ? .cursorLeft : .cursorRight,
+            diagnostic: direction == .previous ? "Previous Parameter Page" : "Next Parameter Page"
+        )
+    }
+
+    func changeMCUPluginInsert(_ direction: MCUInsertDirection) {
+        pluginControllerState.reset()
+        sendGlobalMCUButton(
+            direction == .previous ? .cursorUp : .cursorDown,
+            diagnostic: direction == .previous ? "Previous Insert" : "Next Insert"
+        )
+    }
+
+    func toggleMCUNameValue() {
+        pluginControllerState.reset()
+        sendGlobalMCUButton(.nameValue, diagnostic: "Name / Value")
+    }
+
     func endMCUTouch() {
         let slots = touchedMCUSlots
         touchedMCUSlots.removeAll()
@@ -395,12 +478,18 @@ final class MIDIManager: ObservableObject {
         }
         let messages = mcuParser.consume(bytes)
         for message in messages {
-            mcuState.apply(message)
+            switch MCUFeedbackRoute.route(for: message, context: mcuDisplayContext) {
+            case .pluginController:
+                pluginControllerState.apply(message)
+            case .mixer:
+                mcuState.apply(message)
+            }
             switch message {
             case let .fader(slot, value):
                 lastMCUReceived = "Fader \(slot + 1) · \(value)"
             case let .pan(slot, position):
-                lastMCUReceived = "Pan \(slot + 1) · \(position)"
+                let label = mcuDisplayContext == .pluginController ? "Parameter" : "Pan"
+                lastMCUReceived = "\(label) \(slot + 1) · \(position)"
             case let .lcd(offset, bytes):
                 lastMCUReceived = "LCD \(offset) · \(bytes.count) bytes"
             case let .button(slot, button, isOn):
@@ -415,6 +504,28 @@ final class MIDIManager: ObservableObject {
               destination != networkSession.destinationEndpoint() || networkSession.isEnabled else { return }
         send(bytes: bytes, lane: .mcu, to: destination)
         lastMCUSent = diagnostic
+    }
+
+    private func sendGlobalMCUButton(_ button: MCUGlobalButton, diagnostic: String) {
+        guard isMCUReady else { return }
+        sendMCU(MCUProtocol.globalButton(button, isPressed: true), diagnostic: diagnostic)
+        sendMCU(MCUProtocol.globalButton(button, isPressed: false), diagnostic: diagnostic)
+    }
+
+    private func runPluginTransition(_ buttons: [MCUGlobalButton], diagnostic: String) {
+        pluginTransitionTask?.cancel()
+        isPluginTransitioning = true
+        pluginTransitionTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            for button in buttons {
+                guard !Task.isCancelled else { return }
+                self.sendGlobalMCUButton(button, diagnostic: diagnostic)
+                try? await Task.sleep(for: .milliseconds(35))
+            }
+            guard !Task.isCancelled else { return }
+            self.isPluginTransitioning = false
+            self.pluginTransitionTask = nil
+        }
     }
 
     private func sendBridgeHandshakeAcknowledgement() {

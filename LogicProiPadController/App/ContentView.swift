@@ -8,8 +8,10 @@ struct ContentView: View {
             VStack(spacing: 8) {
                 if appMode == .mcuMixer {
                     MCUMixerView()
-                } else {
+                } else if appMode == .ccLab {
                     CCLabView()
+                } else {
+                    MCUPluginControllerView()
                 }
             }
             .padding(.horizontal, 24)
@@ -23,7 +25,7 @@ struct ContentView: View {
                         }
                     }
                     .pickerStyle(.segmented)
-                    .frame(width: 320)
+                    .frame(width: 420)
                 }
             }
         }
@@ -34,6 +36,7 @@ struct ContentView: View {
 private enum AppMode: String, CaseIterable, Identifiable {
     case mcuMixer
     case ccLab
+    case controller
 
     var id: Self { self }
 
@@ -41,6 +44,7 @@ private enum AppMode: String, CaseIterable, Identifiable {
         switch self {
         case .mcuMixer: "MCU Mixer"
         case .ccLab: "CC Lab"
+        case .controller: "Controller"
         }
     }
 }

@@ -36,7 +36,7 @@ struct MCUProtocol {
         return [0x90, baseNote + UInt8(slot), isPressed ? 0x7F : 0x00]
     }
 
-    static func pan(slot: Int, delta: Int) -> [[UInt8]] {
+    static func vPot(slot: Int, delta: Int) -> [[UInt8]] {
         guard (0..<8).contains(slot), delta != 0 else { return [] }
 
         var remaining = abs(delta)
@@ -50,12 +50,71 @@ struct MCUProtocol {
         return messages
     }
 
+    static func pan(slot: Int, delta: Int) -> [[UInt8]] {
+        vPot(slot: slot, delta: delta)
+    }
+
+    static func vPotPush(slot: Int, isPressed: Bool) -> [UInt8]? {
+        guard (0..<8).contains(slot) else { return nil }
+        return [0x90, 0x20 + UInt8(slot), isPressed ? 0x7F : 0x00]
+    }
+
+    static func globalButton(_ button: MCUGlobalButton, isPressed: Bool) -> [UInt8] {
+        [0x90, button.note, isPressed ? 0x7F : 0x00]
+    }
+
     static func bank(direction: MCUBankDirection, isPressed: Bool) -> [UInt8] {
         [0x90, direction.note, isPressed ? 0x7F : 0x00]
     }
 
     static func adjustedFaderValue(currentValue: Int, delta: Int) -> Int {
         min(max(currentValue + delta, faderRange.lowerBound), faderRange.upperBound)
+    }
+}
+
+enum MCUGlobalButton: Equatable {
+    case track
+    case pan
+    case plugin
+    case nameValue
+    case channelLeft
+    case channelRight
+    case cursorUp
+    case cursorDown
+    case cursorLeft
+    case cursorRight
+
+    var note: UInt8 {
+        switch self {
+        case .track: 0x28
+        case .pan: 0x2A
+        case .plugin: 0x2B
+        case .nameValue: 0x34
+        case .channelLeft: 0x30
+        case .channelRight: 0x31
+        case .cursorUp: 0x60
+        case .cursorDown: 0x61
+        case .cursorLeft: 0x62
+        case .cursorRight: 0x63
+        }
+    }
+}
+
+enum MCUTrackDirection: Equatable { case previous, next }
+enum MCUParameterDirection: Equatable { case previous, next }
+enum MCUInsertDirection: Equatable { case previous, next }
+
+enum MCUPluginTransition {
+    static let insertSelection: [MCUGlobalButton] = [.track, .plugin, .plugin]
+    static let restorePan: [MCUGlobalButton] = [.pan]
+
+    static func track(_ direction: MCUTrackDirection) -> [MCUGlobalButton] {
+        [
+            .track,
+            direction == .previous ? .channelLeft : .channelRight,
+            .plugin,
+            .plugin
+        ]
     }
 }
 
