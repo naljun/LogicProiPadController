@@ -20,6 +20,7 @@ Logic Pro의 현재 값을 덮어쓰지 않고 손가락 이동량만 전송하�
 - CC Lab 4개 세로 상대 패드와 상대 XY 패드
 - MIDI 채널별 CC/Pitch Bend Assign, Logic 절대 피드백 및 프리셋
 - CC Hold/Return과 XY 크로스헤어
+- Logic OSC 전환 검증용 1채널 상대 볼륨 Lab
 
 ## CC Lab 연결
 
@@ -64,6 +65,14 @@ Logic의 Controller Assignment는 CC 입력을 Relative 및 2의 보수 포맷�
 CC Assign의 기본 `Output`은 `Instrument`다. 제스처는 상대 방식 그대로지만 앱이 시작값(기본 64)에 증분을 누적해 절대 CC `0...127`을 보낸다. Logic Controller Assignment를 사용할 때만 `Controller Assignment` 출력을 명시적으로 선택한다. 현재 Network 포트를 Mackie Control 입력으로 지정하면 Logic이 일반 악기 CC까지 가져가므로, Instrument 검증 중에는 Mackie Control의 입력 포트에서 Network를 해제해야 한다. MCU와 Instrument의 동시 사용을 위한 포트 분리는 후속 범위다.
 
 프리셋은 `Save`, `Save As`, `Rename`, `Delete`로 관리한다. CC는 기본적으로 손을 놓은 현재 위치를 유지하며 Assign에서 Return을 명시적으로 켠 경우에만 지정값으로 복귀한다. 상세 구현과 검증은 [Phase 3 CC Lab 멀티패드·XY·프리셋 계획](docs/phase-3-cc-lab-multipad-plan.md)에 기록한다.
+
+## OSC Mixer 검증
+
+`OSC Lab`은 MCU를 제거하기 전 Logic의 공식 UDP/IPv4 OSC 제어와 피드백을 1채널로 검증한다. 앱에서 Mac의 IPv4 주소, Logic 수신 포트(기본 `9000`)와 iPad 피드백 포트(기본 `9001`)를 입력한다.
+
+Logic에는 OSC를 지원하는 내장 컨트롤 서피스 프로필을 추가한 뒤 장치 Inspector에서 Host Name을 iPad 주소로, Input Port를 `9000`, Output Port를 `9001`로 설정한다. Controller Assignments Expert View의 OSC 탭에서 앱에 표시된 Value, Touch/Release, Label, Value String 경로를 지정한다. Mackie Control의 Network 입력은 해제하고 CC Lab의 Instrument MIDI와 동시에 작동하는지 검증한다.
+
+Logic의 OSC 프로필은 사전 정의된 컨트롤만 지원할 수 있으므로, 8채널 Fader Bank·트랙명 피드백까지 실제 검증되기 전에는 기존 MCU Mixer를 제거하지 않는다. 상세 절차와 판정 기준은 [Phase 4 OSC Mixer 검증 계획](docs/phase-4-osc-mixer-validation-plan.md)에 기록한다.
 
 ## 개발 환경
 

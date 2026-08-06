@@ -1205,3 +1205,21 @@ Logic Pro 실기 검증과 감도 튜닝은 아직 진행 전이다. 이후 Xcod
 상세 계획과 검증 기록:
 
 - [Phase 3 CC Lab 멀티패드·XY·프리셋 계획](docs/phase-3-cc-lab-multipad-plan.md)
+
+---
+
+## 25. 현재 작업 목표
+
+### Phase 4 OSC Mixer 연결 분리 검증
+
+상태: 1채널 프로토타입 구현 중
+
+목표:
+
+- Mixer 제어를 OSC/UDP로 분리하고 Network MIDI를 CC Lab 악기 입력으로 사용한다.
+- 선택 트랙 1채널의 상대 볼륨, Touch/Release, 값 및 트랙명 피드백을 먼저 검증한다.
+- MCU 수준의 8채널 Fader Bank와 피드백이 가능한 경우에만 OSC Mixer로 확장한다.
+
+상세 계획과 검증 기록:
+
+- [Phase 4 OSC Mixer 검증 계획](docs/phase-4-osc-mixer-validation-plan.md)

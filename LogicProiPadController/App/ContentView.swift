@@ -15,8 +15,10 @@ struct ContentView: View {
 
                 if appMode == .mcuMixer {
                     MCUMixerView()
-                } else {
+                } else if appMode == .ccLab {
                     CCLabView()
+                } else {
+                    OSCLabView()
                 }
             }
             .padding(24)
@@ -29,6 +31,7 @@ struct ContentView: View {
 private enum AppMode: String, CaseIterable, Identifiable {
     case mcuMixer
     case ccLab
+    case oscLab
 
     var id: Self { self }
 
@@ -36,6 +39,7 @@ private enum AppMode: String, CaseIterable, Identifiable {
         switch self {
         case .mcuMixer: "MCU Mixer"
         case .ccLab: "CC Lab"
+        case .oscLab: "OSC Lab"
         }
     }
 }

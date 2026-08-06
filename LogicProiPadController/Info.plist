@@ -29,7 +29,7 @@
 		<string>_apple-midi._udp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Logic Pro와 MIDI 제어 메시지를 주고받기 위해 로컬 네트워크를 사용합니다.</string>
+	<string>Logic Pro와 MIDI 및 OSC 제어 메시지를 주고받기 위해 로컬 네트워크를 사용합니다.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
