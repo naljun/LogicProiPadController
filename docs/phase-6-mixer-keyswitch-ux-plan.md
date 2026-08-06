@@ -60,7 +60,7 @@
 - [x] PAN L/Center/R 위치 계산 및 실제 표시
 - [x] Solo/Mute MCU encode·LED feedback parse
 - [x] 방향 임계값·취소·그룹 적용·한 번 실행 테스트
-- [ ] 실제 Logic에서 단일/그룹 Solo/Mute 및 bank reset 확인
+- [x] 실제 Logic에서 단일/그룹 Solo/Mute 및 bank reset 확인
 
 ### P2 — Keyswitch Grid
 
@@ -68,11 +68,11 @@
 - [x] XY/Grid 선택, 1~4×1~4 layout 및 숨은 셀 설정 보존
 - [x] Note/Velocity 직접 입력과 현재 MIDI 입력 Learn
 - [x] Toggle/Key Note lifecycle 및 stuck-note 방지 테스트
-- [ ] 실제 Kontakt keyswitch와 preset 전환 확인
+- [x] 실제 Kontakt keyswitch와 preset 전환 확인
 
 ### P3 — 회귀
 
-- [ ] M1 11형 iPad 가로 레이아웃 확인
+- [x] M1 11형 iPad 가로 레이아웃 확인
 - [ ] USB 우선 MCU Mixer·CC Lab 동시 동작
 - [ ] USB 분리 후 Network fallback 동시 동작
 - [ ] 문서 결과 갱신, 단계별 커밋 및 원격 push
@@ -83,6 +83,12 @@
 - 2026-08-06: `Logic Controller - iPad Pro 11 M1` 시뮬레이터 전체 테스트 성공.
 - 2026-08-06: 연결된 11형 M1 iPad용 개발자 서명 빌드 및 앱 설치 성공. 레이아웃과 실제 MIDI 동작 확인은 P2/P3 실기 항목으로 남긴다.
 - Keyswitch 검증에는 legacy preset migration, 16셀 보존, Note encode/running-status Learn parse, Toggle/Key 및 일괄 Note Off 수명주기를 포함한다.
+
+## 실기 검증 결과와 후속 항목
+
+- 2026-08-06: 사용자가 11형 M1 iPad에서 PAN 표시, 그룹 Solo/Mute, XY/Keyswitch 전환, Kontakt Note 제어, Toggle/Key 및 preset 동작을 정상으로 확인했다.
+- 현재 Learn은 앱이 연결한 단일 MIDI 입력 source의 다음 Note On만 인식한다. Mac 또는 Logic에 연결된 임의의 키보드까지 자동 감시하지 않는다.
+- 임의 외부 키보드 Learn은 후속 저우선도 항목으로 둔다. 구현 후보는 Mac Bridge의 독립 Learn 입력 포트 또는 Logic 내부 Thru이며, MCU/Instrument 데이터와 섞이지 않는 전용 lane을 우선 검토한다.
 
 ## 완료 조건
 
