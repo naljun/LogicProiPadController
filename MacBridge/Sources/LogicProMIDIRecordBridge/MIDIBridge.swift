@@ -45,7 +45,7 @@ final class MIDIBridge: ObservableObject {
     }
 
     private func createClient() {
-        let status = MIDIClientCreateWithBlock("LogicProMCP Bridge" as CFString, &client) { [weak self] _ in
+        let status = MIDIClientCreateWithBlock("iPad Controller Bridge" as CFString, &client) { [weak self] _ in
             Task { @MainActor in self?.refresh() }
         }
         guard status == noErr else {
@@ -63,7 +63,7 @@ final class MIDIBridge: ObservableObject {
     private func createVirtualEndpoints() {
         guard client != 0 else { return }
 
-        if MIDISourceCreate(client, "LogicProMCP MCU To Logic" as CFString, &mcuToLogic) == noErr {
+        if MIDISourceCreate(client, "iPad Controller MCU To Logic" as CFString, &mcuToLogic) == noErr {
             setUniqueID(0x4C_50_01, endpoint: mcuToLogic)
             mcuToLogicStatus = "Ready"
         }
@@ -74,7 +74,7 @@ final class MIDIBridge: ObservableObject {
         }
         if MIDIDestinationCreateWithBlock(
             client,
-            "LogicProMCP MCU From Logic" as CFString,
+            "iPad Controller MCU From Logic" as CFString,
             &mcuFromLogic,
             feedbackBlock
         ) == noErr {
@@ -82,7 +82,7 @@ final class MIDIBridge: ObservableObject {
             mcuFromLogicStatus = "Ready"
         }
 
-        if MIDISourceCreate(client, "LogicProMCP Instrument To Logic" as CFString, &instrumentToLogic) == noErr {
+        if MIDISourceCreate(client, "iPad Controller Instrument To Logic" as CFString, &instrumentToLogic) == noErr {
             setUniqueID(0x4C_50_03, endpoint: instrumentToLogic)
             instrumentToLogicStatus = "Ready"
         }

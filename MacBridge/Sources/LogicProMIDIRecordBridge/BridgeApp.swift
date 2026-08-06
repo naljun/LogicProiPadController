@@ -14,7 +14,7 @@ struct BridgeApp: App {
             BridgeMenuView()
                 .environmentObject(bridge)
         } label: {
-            Label("LogicProMCP Bridge", systemImage: bridge.isUSBConnected ? "cable.connector" : "cable.connector.slash")
+            Label("iPad Controller Bridge", systemImage: bridge.isUSBConnected ? "cable.connector" : "cable.connector.slash")
         }
         .menuBarExtraStyle(.window)
     }
@@ -25,7 +25,7 @@ private struct BridgeMenuView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("LogicProMCP Bridge")
+            Text("iPad Controller Bridge")
                 .font(.headline)
 
             statusRow("USB iPad", value: bridge.usbStatus)

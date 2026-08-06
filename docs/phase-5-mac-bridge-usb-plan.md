@@ -53,9 +53,9 @@ Mac Bridge
 
 ### Logic 가상 포트
 
-- `LogicProMCP MCU To Logic`: Mackie Control 입력
-- `LogicProMCP MCU From Logic`: Mackie Control 출력
-- `LogicProMCP Instrument To Logic`: 소프트웨어 악기 트랙 입력
+- `iPad Controller MCU To Logic`: Mackie Control 입력
+- `iPad Controller MCU From Logic`: Mackie Control 출력
+- `iPad Controller Instrument To Logic`: 소프트웨어 악기 트랙 입력
 - 가상 endpoint의 고유 ID를 보존해 Logic의 장치 설정이 재실행 후에도 유지되게 한다.
 
 ## 구현 단계와 게이트
