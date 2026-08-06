@@ -45,6 +45,8 @@ final class MIDIManager: ObservableObject {
     @Published private(set) var lastMCUSent = "—"
     @Published private(set) var lastTransportSend = "—"
     @Published private(set) var genericFeedbackValues: [MIDIMessageAddress: Int] = [:]
+    @Published private(set) var learnedNoteEvent: MIDINoteEvent?
+    @Published private(set) var isNoteLearnArmed = false
 
     private var client = MIDIClientRef()
     private var outputPort = MIDIPortRef()
@@ -54,6 +56,7 @@ final class MIDIManager: ObservableObject {
     private var networkSessionCancellable: AnyCancellable?
     private var mcuParser = MCUMessageParser()
     private var genericMIDIParser = GenericMIDIParser()
+    private var noteParser = MIDINoteParser()
     private var bridgeFrameDecoder = BridgeFrameStreamDecoder()
     private var networkBridgeLastSeen: Date?
     private var touchedMCUSlots: Set<Int> = []
@@ -131,6 +134,8 @@ final class MIDIManager: ObservableObject {
             mcuState.resetForBankChange()
             mcuParser = MCUMessageParser()
             genericMIDIParser = GenericMIDIParser()
+            noteParser = MIDINoteParser()
+            cancelNoteLearn()
             bridgeFrameDecoder = BridgeFrameStreamDecoder()
             networkBridgeLastSeen = nil
             genericFeedbackValues.removeAll()
@@ -192,6 +197,27 @@ final class MIDIManager: ObservableObject {
               destination != networkSession.destinationEndpoint() || networkSession.isEnabled,
               let bytes = GenericMIDIProtocol.absoluteCCMessage(address: address, value: value) else { return }
         send(bytes: bytes, lane: .instrument, to: destination)
+    }
+
+    func sendNote(channel: Int, note: Int, velocity: Int, isOn: Bool) {
+        guard let destination = selectedDestinationID,
+              destination != networkSession.destinationEndpoint() || networkSession.isEnabled,
+              let bytes = GenericMIDIProtocol.noteMessage(
+                channel: channel,
+                note: note,
+                velocity: velocity,
+                isOn: isOn
+              ) else { return }
+        send(bytes: bytes, lane: .instrument, to: destination)
+    }
+
+    func armNoteLearn() {
+        learnedNoteEvent = nil
+        isNoteLearnArmed = true
+    }
+
+    func cancelNoteLearn() {
+        isNoteLearnArmed = false
     }
 
     func beginMCUTouch(slots: Set<Int>) {
@@ -358,6 +384,12 @@ final class MIDIManager: ObservableObject {
     }
 
     private func consumeMCUPayload(_ bytes: [UInt8]) {
+        if isNoteLearnArmed, let event = noteParser.consume(bytes).first {
+            learnedNoteEvent = event
+            isNoteLearnArmed = false
+        } else {
+            _ = noteParser.consume(bytes)
+        }
         for feedback in genericMIDIParser.consume(bytes) {
             genericFeedbackValues[feedback.address] = feedback.value
         }

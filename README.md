@@ -17,7 +17,8 @@ Logic Pro의 현재 값을 덮어쓰지 않고 손가락 이동량만 전송하�
 - MCU fader touch와 Bank Left/Right
 - MCU PAN 상대 스와이프와 V-Pot ring 피드백
 - 같은 종류의 PAN 또는 볼륨 다중 선택·그룹 상대 조작
-- CC Lab 4개 세로 상대 패드와 상대 XY 패드
+- 볼륨 카드 위/아래 제스처의 그룹 Solo/Mute와 LED 피드백
+- CC Lab 4개 세로 상대 패드와 프리셋별 XY/Keyswitch Grid
 - MIDI 채널별 CC/Pitch Bend Assign, Logic 절대 피드백 및 프리셋
 - CC Hold/Return과 XY 크로스헤어
 
@@ -53,11 +54,13 @@ MCU Mixer에서는 Controller Assignment를 학습하지 않는다. Network MIDI
 
 상세 구현 범위와 실제 기기 검증 항목은 [Phase 1 MCU 페이더 선택·상대 스와이프 계획](docs/phase-1-mcu-fader-swipe-plan.md)에 기록한다.
 
-PAN·그룹 컨트롤의 구현 범위와 검증 항목은 [Phase 2 PAN·그룹 상대 컨트롤 계획](docs/phase-2-pan-group-control-plan.md)에 기록한다. 일반 탭은 해당 카드 하나를 선택한다. 한 카드를 계속 누른 상태에서 같은 종류의 다른 카드를 탭하면 그룹에 추가하거나 그룹에서 제거한다.
+PAN·그룹 컨트롤의 구현 범위와 검증 항목은 [Phase 2 PAN·그룹 상대 컨트롤 계획](docs/phase-2-pan-group-control-plan.md)에 기록한다. 일반 탭은 해당 카드 하나를 선택한다. 한 카드를 계속 누른 상태에서 같은 종류의 다른 카드를 탭하면 그룹에 추가하거나 그룹에서 제거한다. 볼륨 카드를 위로 44pt 이상 밀고 놓으면 선택된 볼륨 그룹의 Solo, 아래로 밀면 Mute를 토글한다. 좌우 방향에는 명령이 없다.
 
 ## CC Lab 멀티패드
 
-CC Lab은 왼쪽의 세로 상대 패드 4개와 오른쪽 XY 상대 패드로 구성된다. 각 패드 또는 축의 설정 버튼에서 이름, MIDI 채널, CC/Pitch Bend, 감도, 가속 및 CC release 동작을 지정한다. Pitch Bend는 증분 메시지 직후 항상 중앙으로 복귀한다.
+CC Lab은 왼쪽의 세로 상대 패드 4개와 오른쪽 XY 또는 Keyswitch Grid로 구성된다. 상단 `X/Y`/`Keys` 선택도 프리셋에 저장된다. 각 패드 또는 축의 설정 버튼에서 이름, MIDI 채널, CC/Pitch Bend, 감도, 가속 및 CC release 동작을 지정한다. Pitch Bend는 증분 메시지 직후 항상 중앙으로 복귀한다.
+
+Keyswitch Grid는 기본 2×4이며 행과 열을 각각 1~4로 바꿀 수 있다. 축소해 숨겨진 셀 설정도 보존된다. 셀 설정에서 이름, MIDI 채널, Note, Velocity와 `Toggle`/`Key` 방식을 지정한다. `Learn Next Note On`은 현재 iPad MIDI 입력의 다음 Note On을 채운다. Toggle은 첫 탭에 Note On, 다음 탭에 Note Off를 보내고 Key는 누르는 동안만 Note On을 유지한다. 프리셋·출력·화면 전환 또는 연결 종료 시 열린 Note를 모두 해제한다.
 
 Logic의 Controller Assignment는 CC 입력을 Relative 및 2의 보수 포맷으로 설정한다. 현재값 표시를 사용하려면 Logic 컨트롤 서피스 장치의 입력과 출력 포트를 모두 iPad Network MIDI 세션으로 지정한다. 피드백 전에도 상대 조작은 가능하지만 값 마커, XY 크로스헤어 및 Return은 피드백을 받은 뒤 활성화된다.
 
@@ -66,6 +69,8 @@ CC Assign의 기본 `Output`은 `Instrument`다. 제스처는 상대 방식 그�
 프리셋은 `Save`, `Save As`, `Rename`, `Delete`로 관리한다. CC는 기본적으로 손을 놓은 현재 위치를 유지하며 Assign에서 Return을 명시적으로 켠 경우에만 지정값으로 복귀한다. 상세 구현과 검증은 [Phase 3 CC Lab 멀티패드·XY·프리셋 계획](docs/phase-3-cc-lab-multipad-plan.md)에 기록한다.
 
 실패한 OSC Mixer 검증 구현은 앱에서 제거했다. 당시 결과는 [Phase 4 OSC Mixer 검증 계획](docs/phase-4-osc-mixer-validation-plan.md)에 이력으로 보존한다.
+
+이번 Mixer/Keyswitch UI의 구현 및 실기 검증 상태는 [Phase 6 계획](docs/phase-6-mixer-keyswitch-ux-plan.md)에 기록한다.
 
 다음 구현에서는 Wi-Fi 없이 USB/IDAM만으로도 전체 기능을 사용할 수 있게 한다. Mac Bridge가 MCU와 Instrument 가상 MIDI 포트를 분리하는 단계별 목표와 실기 검증 기준은 [Phase 5 Mac MIDI Bridge 및 USB 연결 계획](docs/phase-5-mac-bridge-usb-plan.md)에 기록한다.
 

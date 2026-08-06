@@ -50,12 +50,75 @@ enum GenericMIDIProtocol {
         ]
     }
 
+    static func noteMessage(
+        channel: Int,
+        note: Int,
+        velocity: Int,
+        isOn: Bool
+    ) -> [UInt8]? {
+        guard (1...16).contains(channel), (0...127).contains(note) else { return nil }
+        return [
+            (isOn ? 0x90 : 0x80) | UInt8(channel - 1),
+            UInt8(note),
+            UInt8(clamping: min(max(velocity, 0), 127))
+        ]
+    }
+
     private static func pitchBend(channelNibble: UInt8, value: Int) -> [UInt8] {
         [
             0xE0 | channelNibble,
             UInt8(value & 0x7F),
             UInt8((value >> 7) & 0x7F)
         ]
+    }
+}
+
+struct MIDINoteEvent: Equatable {
+    let channel: Int
+    let note: Int
+    let velocity: Int
+}
+
+struct MIDINoteParser {
+    private var runningStatus: UInt8?
+    private var dataBytes: [UInt8] = []
+    private var isInsideSystemExclusive = false
+
+    mutating func consume(_ bytes: [UInt8]) -> [MIDINoteEvent] {
+        var events: [MIDINoteEvent] = []
+        for byte in bytes {
+            if isInsideSystemExclusive {
+                if byte == 0xF7 { isInsideSystemExclusive = false }
+                continue
+            }
+            if byte == 0xF0 {
+                isInsideSystemExclusive = true
+                runningStatus = nil
+                dataBytes.removeAll(keepingCapacity: true)
+                continue
+            }
+            if byte >= 0xF8 { continue }
+            if byte & 0x80 != 0 {
+                runningStatus = byte < 0xF0 ? byte : nil
+                dataBytes.removeAll(keepingCapacity: true)
+                continue
+            }
+
+            guard let runningStatus else { continue }
+            dataBytes.append(byte)
+            let type = runningStatus & 0xF0
+            let requiredCount = (type == 0xC0 || type == 0xD0) ? 1 : 2
+            guard dataBytes.count == requiredCount else { continue }
+            if type == 0x90, dataBytes[1] > 0 {
+                events.append(MIDINoteEvent(
+                    channel: Int(runningStatus & 0x0F) + 1,
+                    note: Int(dataBytes[0]),
+                    velocity: Int(dataBytes[1])
+                ))
+            }
+            dataBytes.removeAll(keepingCapacity: true)
+        }
+        return events
     }
 }
 

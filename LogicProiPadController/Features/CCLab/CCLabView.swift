@@ -5,6 +5,7 @@ struct CCLabView: View {
     @EnvironmentObject private var midiManager: MIDIManager
     @StateObject private var presetStore = CCLabPresetStore()
     @State private var editingAssignment: CCLabAssignment?
+    @State private var editingKeyswitchCell: KeyswitchCell?
     @State private var returnTasks: [CCLabControlID: Task<Void, Never>] = [:]
     @State private var instrumentValues: [MIDIMessageAddress: Int] = [:]
     @State private var nameInput = ""
@@ -12,6 +13,7 @@ struct CCLabView: View {
     @State private var isRenamePresented = false
     @State private var isDeletePresented = false
     @State private var pendingPresetID: UUID?
+    @State private var noteLifecycle = KeyswitchNoteLifecycle()
 
     var body: some View {
         VStack(spacing: 14) {
@@ -20,7 +22,7 @@ struct CCLabView: View {
             HStack(spacing: 14) {
                 verticalPads
                     .frame(maxWidth: .infinity)
-                xyPad
+                rightPanel
                     .frame(maxWidth: .infinity)
             }
         }
@@ -29,11 +31,18 @@ struct CCLabView: View {
                 presetStore.updateAssignment(updated)
             }
         }
+        .sheet(item: $editingKeyswitchCell) { cell in
+            KeyswitchCellEditor(cell: cell) { updated in
+                releaseNote(for: updated.id)
+                presetStore.updateKeyswitchCell(updated)
+            }
+        }
         .alert("Save As", isPresented: $isSaveAsPresented) {
             TextField("Preset name", text: $nameInput)
             Button("Cancel", role: .cancel) {}
             Button("Save") {
                 cancelAllReturns()
+                releaseAllNotes()
                 presetStore.saveAs(name: nameInput)
             }
         }
@@ -46,6 +55,7 @@ struct CCLabView: View {
             Button("Cancel", role: .cancel) {}
             Button("Delete", role: .destructive) {
                 cancelAllReturns()
+                releaseAllNotes()
                 presetStore.deleteSelected()
             }
         }
@@ -60,9 +70,20 @@ struct CCLabView: View {
             Button("Cancel", role: .cancel) { pendingPresetID = nil }
         }
         .onChange(of: midiManager.networkConnectionCount) { _, count in
-            if count == 0 { cancelAllReturns() }
+            if count == 0 {
+                cancelAllReturns()
+                releaseAllNotes()
+            }
         }
-        .onDisappear { cancelAllReturns() }
+        .onChange(of: midiManager.selectedDestinationID) { _, _ in releaseAllNotes() }
+        .onChange(of: midiManager.isNetworkSessionEnabled) { _, enabled in
+            if !enabled { releaseAllNotes() }
+        }
+        .onDisappear {
+            cancelAllReturns()
+            releaseAllNotes()
+            midiManager.cancelNoteLearn()
+        }
     }
 
     private var toolbar: some View {
@@ -98,9 +119,13 @@ struct CCLabView: View {
                 .disabled(presetStore.presets.count == 1)
 
             Spacer()
-            Text("Relative gesture · Relative or Instrument CC output")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Picker("Right Panel", selection: rightPanelModeBinding) {
+                ForEach(CCLabRightPanelMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .frame(width: 150)
         }
     }
 
@@ -161,6 +186,33 @@ struct CCLabView: View {
             onTouchEnded: {
                 startReturn(for: xAssignment)
                 startReturn(for: yAssignment)
+            }
+        )
+    }
+
+    @ViewBuilder
+    private var rightPanel: some View {
+        switch presetStore.draft.rightPanelMode {
+        case .xy:
+            xyPad
+        case .keyswitchGrid:
+            KeyswitchGridView(
+                grid: presetStore.draft.keyswitchGrid,
+                activeCellIDs: noteLifecycle.activeCellIDs,
+                onGridChange: { presetStore.updateKeyswitchGrid($0) },
+                onEdit: { editingKeyswitchCell = $0 },
+                onPress: pressKeyswitch,
+                onRelease: releaseKeyswitch
+            )
+        }
+    }
+
+    private var rightPanelModeBinding: Binding<CCLabRightPanelMode> {
+        Binding(
+            get: { presetStore.draft.rightPanelMode },
+            set: { mode in
+                releaseAllNotes()
+                presetStore.updateRightPanelMode(mode)
             }
         )
     }
@@ -248,6 +300,7 @@ struct CCLabView: View {
     private func requestPresetSelection(_ id: UUID) {
         guard id != presetStore.selectedPresetID else { return }
         cancelAllReturns()
+        releaseAllNotes()
         if presetStore.isDirty {
             pendingPresetID = id
         } else {
@@ -259,6 +312,272 @@ struct CCLabView: View {
         guard let pendingPresetID else { return }
         presetStore.select(pendingPresetID, discardChanges: true)
         self.pendingPresetID = nil
+    }
+
+    private func pressKeyswitch(_ cell: KeyswitchCell) {
+        send(noteLifecycle.press(cell))
+    }
+
+    private func releaseKeyswitch(_ cell: KeyswitchCell) {
+        send(noteLifecycle.release(cell))
+    }
+
+    private func releaseNote(for id: UUID) {
+        send(noteLifecycle.release(cellID: id))
+    }
+
+    private func releaseAllNotes() {
+        send(noteLifecycle.releaseAll())
+    }
+
+    private func send(_ commands: [KeyswitchNoteCommand]) {
+        for command in commands {
+            midiManager.sendNote(
+                channel: command.channel,
+                note: command.note,
+                velocity: command.velocity,
+                isOn: command.isOn
+            )
+        }
+    }
+}
+
+private struct KeyswitchGridView: View {
+    let grid: KeyswitchGrid
+    let activeCellIDs: Set<UUID>
+    let onGridChange: (KeyswitchGrid) -> Void
+    let onEdit: (KeyswitchCell) -> Void
+    let onPress: (KeyswitchCell) -> Void
+    let onRelease: (KeyswitchCell) -> Void
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack {
+                Stepper("Rows \(grid.rows)", value: rowsBinding, in: 1...4)
+                Stepper("Columns \(grid.columns)", value: columnsBinding, in: 1...4)
+            }
+            .font(.caption)
+
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: grid.columns),
+                spacing: 8
+            ) {
+                ForEach(grid.visibleCells) { cell in
+                    KeyswitchCellView(
+                        cell: cell,
+                        isActive: activeCellIDs.contains(cell.id),
+                        onEdit: { onEdit(cell) },
+                        onPress: { onPress(cell) },
+                        onRelease: { onRelease(cell) }
+                    )
+                    .frame(maxHeight: .infinity)
+                }
+            }
+            .frame(maxHeight: .infinity)
+        }
+    }
+
+    private var rowsBinding: Binding<Int> {
+        Binding(
+            get: { grid.rows },
+            set: { value in
+                var updated = grid
+                updated.rows = value
+                onGridChange(updated)
+            }
+        )
+    }
+
+    private var columnsBinding: Binding<Int> {
+        Binding(
+            get: { grid.columns },
+            set: { value in
+                var updated = grid
+                updated.columns = value
+                onGridChange(updated)
+            }
+        )
+    }
+}
+
+private struct KeyswitchCellView: View {
+    let cell: KeyswitchCell
+    let isActive: Bool
+    let onEdit: () -> Void
+    let onPress: () -> Void
+    let onRelease: () -> Void
+
+    @State private var isTouching = false
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 16)
+                .fill(isActive ? Color.orange.opacity(0.55) : Color.teal.opacity(0.18))
+            VStack(spacing: 0) {
+                HStack {
+                    Spacer()
+                    Button(action: onEdit) {
+                        Image(systemName: "gearshape")
+                            .padding(8)
+                    }
+                    .buttonStyle(.borderless)
+                }
+                VStack(spacing: 5) {
+                    Spacer()
+                    Text(cell.name)
+                        .font(.headline)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                    Text(noteDescription)
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(cell.note == nil ? .secondary : .primary)
+                    Text("Ch \(cell.channel) · Vel \(cell.velocity) · \(cell.behavior.title)")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { _ in
+                            guard !isTouching else { return }
+                            isTouching = true
+                            onPress()
+                        }
+                        .onEnded { _ in
+                            guard isTouching else { return }
+                            isTouching = false
+                            onRelease()
+                        }
+                )
+            }
+            .padding(4)
+        }
+        .onDisappear {
+            guard isTouching else { return }
+            isTouching = false
+            onRelease()
+        }
+    }
+
+    private var noteDescription: String {
+        guard let note = cell.note else { return "Unassigned" }
+        return "\(Self.noteName(note)) · \(note)"
+    }
+
+    static func noteName(_ note: Int) -> String {
+        let names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"]
+        return "\(names[note % 12])\(note / 12 - 1)"
+    }
+}
+
+private struct KeyswitchCellEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var midiManager: MIDIManager
+    @State private var draft: KeyswitchCell
+    let onSave: (KeyswitchCell) -> Void
+
+    init(cell: KeyswitchCell, onSave: @escaping (KeyswitchCell) -> Void) {
+        _draft = State(initialValue: cell)
+        self.onSave = onSave
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Keyswitch") {
+                    TextField("Name", text: $draft.name)
+                    Stepper("MIDI Channel \(draft.channel)", value: $draft.channel, in: 1...16)
+                    Picker("Behavior", selection: $draft.behavior) {
+                        ForEach(KeyswitchBehavior.allCases) { behavior in
+                            Text(behavior.title).tag(behavior)
+                        }
+                    }
+                }
+                Section("Note") {
+                    Toggle("Assigned", isOn: noteAssignedBinding)
+                    if let note = draft.note {
+                        HStack {
+                            Slider(value: noteBinding, in: 0...127, step: 1)
+                            TextField("0…127", value: noteValueBinding, format: .number)
+                                .keyboardType(.numberPad)
+                                .multilineTextAlignment(.trailing)
+                                .frame(width: 64)
+                        }
+                        Text("\(KeyswitchCellView.noteName(note)) · MIDI \(note)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Button(midiManager.isNoteLearnArmed ? "Waiting for Note On…" : "Learn Next Note On") {
+                        if midiManager.isNoteLearnArmed {
+                            midiManager.cancelNoteLearn()
+                        } else {
+                            midiManager.armNoteLearn()
+                        }
+                    }
+                }
+                Section("Velocity") {
+                    HStack {
+                        Slider(value: velocityBinding, in: 1...127, step: 1)
+                        TextField("1…127", value: $draft.velocity, format: .number)
+                            .keyboardType(.numberPad)
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 64)
+                            .onChange(of: draft.velocity) { _, value in
+                                draft.velocity = min(max(value, 1), 127)
+                            }
+                    }
+                }
+            }
+            .navigationTitle(draft.name)
+            .onChange(of: midiManager.learnedNoteEvent) { _, event in
+                guard let event else { return }
+                draft.channel = event.channel
+                draft.note = event.note
+                draft.velocity = event.velocity
+            }
+            .onDisappear { midiManager.cancelNoteLearn() }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        onSave(draft)
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+
+    private var noteAssignedBinding: Binding<Bool> {
+        Binding(
+            get: { draft.note != nil },
+            set: { draft.note = $0 ? (draft.note ?? 60) : nil }
+        )
+    }
+
+    private var noteBinding: Binding<Double> {
+        Binding(
+            get: { Double(draft.note ?? 60) },
+            set: { draft.note = min(max(Int($0.rounded()), 0), 127) }
+        )
+    }
+
+    private var noteValueBinding: Binding<Int> {
+        Binding(
+            get: { draft.note ?? 60 },
+            set: { draft.note = min(max($0, 0), 127) }
+        )
+    }
+
+    private var velocityBinding: Binding<Double> {
+        Binding(
+            get: { Double(draft.velocity) },
+            set: { draft.velocity = min(max(Int($0.rounded()), 1), 127) }
+        )
     }
 }
 

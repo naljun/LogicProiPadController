@@ -77,6 +77,132 @@ enum CCLabReturnCurve: String, CaseIterable, Codable, Identifiable {
     }
 }
 
+enum CCLabRightPanelMode: String, CaseIterable, Codable, Identifiable {
+    case xy
+    case keyswitchGrid
+
+    var id: Self { self }
+    var title: String { self == .xy ? "X/Y" : "Keys" }
+}
+
+enum KeyswitchBehavior: String, CaseIterable, Codable, Identifiable {
+    case toggle
+    case key
+
+    var id: Self { self }
+    var title: String { self == .toggle ? "Toggle" : "Key" }
+}
+
+struct KeyswitchCell: Codable, Equatable, Identifiable {
+    let id: UUID
+    var name: String
+    var channel: Int
+    var note: Int?
+    var velocity: Int
+    var behavior: KeyswitchBehavior
+
+    static func empty(index: Int) -> KeyswitchCell {
+        KeyswitchCell(
+            id: UUID(),
+            name: "Key \(index + 1)",
+            channel: 1,
+            note: nil,
+            velocity: 100,
+            behavior: .key
+        )
+    }
+}
+
+struct KeyswitchGrid: Codable, Equatable {
+    static let maximumCellCount = 16
+
+    var rows: Int
+    var columns: Int
+    var cells: [KeyswitchCell]
+
+    init(rows: Int = 2, columns: Int = 4, cells: [KeyswitchCell]? = nil) {
+        self.rows = min(max(rows, 1), 4)
+        self.columns = min(max(columns, 1), 4)
+        var resolved = cells ?? []
+        if resolved.count < Self.maximumCellCount {
+            resolved.append(contentsOf: (resolved.count..<Self.maximumCellCount).map(KeyswitchCell.empty))
+        }
+        self.cells = Array(resolved.prefix(Self.maximumCellCount))
+    }
+
+    var visibleCells: [KeyswitchCell] {
+        Array(cells.prefix(rows * columns))
+    }
+
+    mutating func update(_ cell: KeyswitchCell) {
+        guard let index = cells.firstIndex(where: { $0.id == cell.id }) else { return }
+        cells[index] = cell
+    }
+
+    private enum CodingKeys: String, CodingKey { case rows, columns, cells }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            rows: try container.decodeIfPresent(Int.self, forKey: .rows) ?? 2,
+            columns: try container.decodeIfPresent(Int.self, forKey: .columns) ?? 4,
+            cells: try container.decodeIfPresent([KeyswitchCell].self, forKey: .cells)
+        )
+    }
+}
+
+struct KeyswitchNoteCommand: Equatable {
+    let channel: Int
+    let note: Int
+    let velocity: Int
+    let isOn: Bool
+}
+
+struct KeyswitchNoteLifecycle {
+    private(set) var activeNotes: [UUID: KeyswitchNoteCommand] = [:]
+
+    var activeCellIDs: Set<UUID> { Set(activeNotes.keys) }
+
+    mutating func press(_ cell: KeyswitchCell) -> [KeyswitchNoteCommand] {
+        guard let note = cell.note else { return [] }
+        if cell.behavior == .toggle, activeNotes[cell.id] != nil {
+            return release(cellID: cell.id)
+        }
+        guard activeNotes[cell.id] == nil else { return [] }
+        let command = KeyswitchNoteCommand(
+            channel: cell.channel,
+            note: note,
+            velocity: cell.velocity,
+            isOn: true
+        )
+        activeNotes[cell.id] = command
+        return [command]
+    }
+
+    mutating func release(_ cell: KeyswitchCell) -> [KeyswitchNoteCommand] {
+        guard cell.behavior == .key else { return [] }
+        return release(cellID: cell.id)
+    }
+
+    mutating func release(cellID: UUID) -> [KeyswitchNoteCommand] {
+        guard let active = activeNotes.removeValue(forKey: cellID) else { return [] }
+        return [KeyswitchNoteCommand(
+            channel: active.channel,
+            note: active.note,
+            velocity: 0,
+            isOn: false
+        )]
+    }
+
+    mutating func releaseAll() -> [KeyswitchNoteCommand] {
+        let commands = activeNotes.values.map {
+            KeyswitchNoteCommand(channel: $0.channel, note: $0.note, velocity: 0, isOn: false)
+        }
+        activeNotes.removeAll()
+        return commands
+    }
+}
+
 struct CCLabAssignment: Codable, Equatable, Identifiable {
     let id: CCLabControlID
     var name: String
@@ -164,6 +290,37 @@ struct CCLabPreset: Codable, Equatable, Identifiable {
     let id: UUID
     var name: String
     var assignments: [CCLabAssignment]
+    var rightPanelMode: CCLabRightPanelMode
+    var keyswitchGrid: KeyswitchGrid
+
+    init(
+        id: UUID,
+        name: String,
+        assignments: [CCLabAssignment],
+        rightPanelMode: CCLabRightPanelMode = .xy,
+        keyswitchGrid: KeyswitchGrid = KeyswitchGrid()
+    ) {
+        self.id = id
+        self.name = name
+        self.assignments = assignments
+        self.rightPanelMode = rightPanelMode
+        self.keyswitchGrid = keyswitchGrid
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, assignments, rightPanelMode, keyswitchGrid
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try container.decode(UUID.self, forKey: .id),
+            name: try container.decode(String.self, forKey: .name),
+            assignments: try container.decode([CCLabAssignment].self, forKey: .assignments),
+            rightPanelMode: try container.decodeIfPresent(CCLabRightPanelMode.self, forKey: .rightPanelMode) ?? .xy,
+            keyswitchGrid: try container.decodeIfPresent(KeyswitchGrid.self, forKey: .keyswitchGrid) ?? KeyswitchGrid()
+        )
+    }
 
     static let defaultPreset = CCLabPreset(
         id: UUID(),
@@ -266,6 +423,18 @@ final class CCLabPresetStore: ObservableObject {
         draft.update(assignment)
     }
 
+    func updateRightPanelMode(_ mode: CCLabRightPanelMode) {
+        draft.rightPanelMode = mode
+    }
+
+    func updateKeyswitchGrid(_ grid: KeyswitchGrid) {
+        draft.keyswitchGrid = grid
+    }
+
+    func updateKeyswitchCell(_ cell: KeyswitchCell) {
+        draft.keyswitchGrid.update(cell)
+    }
+
     func save() {
         guard let index = presets.firstIndex(where: { $0.id == selectedPresetID }) else { return }
         presets[index] = draft
@@ -276,7 +445,13 @@ final class CCLabPresetStore: ObservableObject {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         var copy = draft
-        copy = CCLabPreset(id: UUID(), name: trimmed, assignments: copy.assignments)
+        copy = CCLabPreset(
+            id: UUID(),
+            name: trimmed,
+            assignments: copy.assignments,
+            rightPanelMode: copy.rightPanelMode,
+            keyswitchGrid: copy.keyswitchGrid
+        )
         presets.append(copy)
         selectedPresetID = copy.id
         draft = copy

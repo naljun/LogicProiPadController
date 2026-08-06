@@ -40,6 +40,28 @@ final class GenericMIDIProtocolTests: XCTestCase {
         XCTAssertEqual(GenericMIDIProtocol.absoluteCCMessage(address: address, value: 200), [0xB3, 21, 127])
     }
 
+    func testNoteMessageUsesChannelAndExplicitNoteOff() {
+        XCTAssertEqual(
+            GenericMIDIProtocol.noteMessage(channel: 3, note: 36, velocity: 100, isOn: true),
+            [0x92, 36, 100]
+        )
+        XCTAssertEqual(
+            GenericMIDIProtocol.noteMessage(channel: 3, note: 36, velocity: 100, isOn: false),
+            [0x82, 36, 100]
+        )
+        XCTAssertNil(GenericMIDIProtocol.noteMessage(channel: 17, note: 36, velocity: 100, isOn: true))
+    }
+
+    func testNoteLearnParserAcceptsRunningStatusNoteOnOnly() {
+        var parser = MIDINoteParser()
+
+        XCTAssertEqual(parser.consume([0x91, 60, 0, 61, 90, 62, 100]), [
+            MIDINoteEvent(channel: 2, note: 61, velocity: 90),
+            MIDINoteEvent(channel: 2, note: 62, velocity: 100)
+        ])
+        XCTAssertEqual(parser.consume([0x81, 61, 0]), [])
+    }
+
     func testGenericFeedbackParsesRunningStatusAndPitchBend() {
         var parser = GenericMIDIParser()
 
@@ -94,6 +116,64 @@ final class CCLabModelTests: XCTestCase {
         XCTAssertEqual(decoded.initialValue, 64)
     }
 
+    func testLegacyPresetDefaultsToXYAndEmptyKeyswitchGrid() throws {
+        let preset = CCLabPreset.defaultPreset
+        let encoded = try JSONEncoder().encode(preset)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        object.removeValue(forKey: "rightPanelMode")
+        object.removeValue(forKey: "keyswitchGrid")
+        let legacyData = try JSONSerialization.data(withJSONObject: object)
+
+        let decoded = try JSONDecoder().decode(CCLabPreset.self, from: legacyData)
+
+        XCTAssertEqual(decoded.rightPanelMode, .xy)
+        XCTAssertEqual(decoded.keyswitchGrid.rows, 2)
+        XCTAssertEqual(decoded.keyswitchGrid.columns, 4)
+        XCTAssertEqual(decoded.keyswitchGrid.cells.count, 16)
+        XCTAssertTrue(decoded.keyswitchGrid.cells.allSatisfy { $0.note == nil })
+    }
+
+    func testKeyswitchGridResizePreservesHiddenCells() {
+        var grid = KeyswitchGrid()
+        var lastCell = grid.cells[15]
+        lastCell.name = "Hidden"
+        grid.update(lastCell)
+        grid.rows = 1
+        grid.columns = 1
+
+        XCTAssertEqual(grid.visibleCells.count, 1)
+        XCTAssertEqual(grid.cells[15].name, "Hidden")
+    }
+
+    func testKeyswitchToggleAndMomentaryLifecycleAlwaysRelease() {
+        var lifecycle = KeyswitchNoteLifecycle()
+        var toggle = KeyswitchCell.empty(index: 0)
+        toggle.note = 24
+        toggle.behavior = .toggle
+        var key = KeyswitchCell.empty(index: 1)
+        key.note = 25
+        key.behavior = .key
+
+        XCTAssertEqual(lifecycle.press(toggle), [
+            KeyswitchNoteCommand(channel: 1, note: 24, velocity: 100, isOn: true)
+        ])
+        XCTAssertEqual(lifecycle.release(toggle), [])
+        XCTAssertEqual(lifecycle.press(toggle), [
+            KeyswitchNoteCommand(channel: 1, note: 24, velocity: 0, isOn: false)
+        ])
+        XCTAssertEqual(lifecycle.press(key).first?.isOn, true)
+        XCTAssertEqual(lifecycle.release(key), [
+            KeyswitchNoteCommand(channel: 1, note: 25, velocity: 0, isOn: false)
+        ])
+
+        _ = lifecycle.press(toggle)
+        _ = lifecycle.press(key)
+        let released = lifecycle.releaseAll()
+        XCTAssertEqual(Set(released.map(\.note)), Set([24, 25]))
+        XCTAssertTrue(released.allSatisfy { !$0.isOn && $0.velocity == 0 })
+        XCTAssertTrue(lifecycle.activeCellIDs.isEmpty)
+    }
+
     func testReturnCurvesHaveStableBoundaries() {
         for curve in CCLabReturnCurve.allCases {
             XCTAssertEqual(curve.progress(0), 0)
@@ -136,6 +216,10 @@ final class CCLabModelTests: XCTestCase {
         var assignment = store.draft.assignment(for: .pad1)
         assignment.channel = 4
         store.updateAssignment(assignment)
+        store.updateRightPanelMode(.keyswitchGrid)
+        var cell = store.draft.keyswitchGrid.cells[0]
+        cell.note = 24
+        store.updateKeyswitchCell(cell)
         XCTAssertTrue(store.isDirty)
 
         store.saveAs(name: "Synth")
@@ -144,6 +228,8 @@ final class CCLabModelTests: XCTestCase {
 
         XCTAssertEqual(reloaded.draft.name, "Lead")
         XCTAssertEqual(reloaded.draft.assignment(for: .pad1).channel, 4)
+        XCTAssertEqual(reloaded.draft.rightPanelMode, .keyswitchGrid)
+        XCTAssertEqual(reloaded.draft.keyswitchGrid.cells[0].note, 24)
     }
 }
 

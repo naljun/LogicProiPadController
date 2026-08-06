@@ -64,10 +64,10 @@
 
 ### P2 — Keyswitch Grid
 
-- [ ] 기존 preset backward-compatible decode
-- [ ] XY/Grid 선택, 1~4×1~4 layout 및 숨은 셀 설정 보존
-- [ ] Note/Velocity 직접 입력과 현재 MIDI 입력 Learn
-- [ ] Toggle/Key Note lifecycle 및 stuck-note 방지 테스트
+- [x] 기존 preset backward-compatible decode
+- [x] XY/Grid 선택, 1~4×1~4 layout 및 숨은 셀 설정 보존
+- [x] Note/Velocity 직접 입력과 현재 MIDI 입력 Learn
+- [x] Toggle/Key Note lifecycle 및 stuck-note 방지 테스트
 - [ ] 실제 Kontakt keyswitch와 preset 전환 확인
 
 ### P3 — 회귀
@@ -76,6 +76,12 @@
 - [ ] USB 우선 MCU Mixer·CC Lab 동시 동작
 - [ ] USB 분리 후 Network fallback 동시 동작
 - [ ] 문서 결과 갱신, 단계별 커밋 및 원격 push
+
+## 자동 검증 기록
+
+- 2026-08-06: `generic/platform=iOS` 기기 빌드 성공 (`CODE_SIGNING_ALLOWED=NO`).
+- 2026-08-06: `Logic Controller - iPad Pro 11 M1` 시뮬레이터 전체 테스트 성공.
+- Keyswitch 검증에는 legacy preset migration, 16셀 보존, Note encode/running-status Learn parse, Toggle/Key 및 일괄 Note Off 수명주기를 포함한다.
 
 ## 완료 조건
 
