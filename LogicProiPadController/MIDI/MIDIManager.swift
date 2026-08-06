@@ -55,6 +55,7 @@ final class MIDIManager: ObservableObject {
     private var mcuParser = MCUMessageParser()
     private var genericMIDIParser = GenericMIDIParser()
     private var bridgeFrameDecoder = BridgeFrameStreamDecoder()
+    private var networkBridgeLastSeen: Date?
     private var touchedMCUSlots: Set<Int> = []
     private var isMIDIActive = true
 
@@ -131,6 +132,7 @@ final class MIDIManager: ObservableObject {
             mcuParser = MCUMessageParser()
             genericMIDIParser = GenericMIDIParser()
             bridgeFrameDecoder = BridgeFrameStreamDecoder()
+            networkBridgeLastSeen = nil
             genericFeedbackValues.removeAll()
         }
         networkSession.connectionPolicy = .anyone
@@ -306,12 +308,34 @@ final class MIDIManager: ObservableObject {
 
     private func receiveMCUBytes(_ bytes: [UInt8]) {
         if isUSBBridgeSelected {
-            for frame in bridgeFrameDecoder.consume(bytes) where frame.lane == .mcu {
-                consumeMCUPayload(frame.payload)
-            }
+            consumeBridgeFrames(bridgeFrameDecoder.consume(bytes))
             return
         }
+        if selectedDestinationID == networkSession.destinationEndpoint() {
+            let wasCollecting = bridgeFrameDecoder.isCollectingFrame
+            let isFrameStart = BridgeFrameCodec.hasFramePrefix(bytes)
+            let frames = bridgeFrameDecoder.consume(bytes)
+            if wasCollecting || isFrameStart || !frames.isEmpty {
+                consumeBridgeFrames(frames)
+                return
+            }
+        }
         consumeMCUPayload(bytes)
+    }
+
+    private func consumeBridgeFrames(_ frames: [BridgeFrame]) {
+        for frame in frames {
+            switch frame.lane {
+            case .control:
+                if frame.payload == BridgeProtocolConstants.handshakePayload {
+                    networkBridgeLastSeen = Date()
+                }
+            case .mcu:
+                consumeMCUPayload(frame.payload)
+            case .instrument:
+                break
+            }
+        }
     }
 
     private func consumeMCUPayload(_ bytes: [UInt8]) {
@@ -350,7 +374,7 @@ final class MIDIManager: ObservableObject {
 
     private func send(bytes: [UInt8], lane: BridgeLane, to destination: MIDIEndpointRef) {
         let outputBytes: [UInt8]
-        if isUSBBridgeSelected {
+        if isBridgeTransportSelected {
             guard let framed = BridgeFrameCodec.encode(lane: lane, payload: bytes) else { return }
             outputBytes = framed
         } else {
@@ -380,6 +404,13 @@ final class MIDIManager: ObservableObject {
         guard let selectedDestination else { return false }
         return selectedDestination.id != networkSession.destinationEndpoint()
             && selectedDestination.name.localizedCaseInsensitiveContains("IDAM")
+    }
+
+    private var isBridgeTransportSelected: Bool {
+        if isUSBBridgeSelected { return true }
+        guard selectedDestinationID == networkSession.destinationEndpoint(),
+              let networkBridgeLastSeen else { return false }
+        return Date().timeIntervalSince(networkBridgeLastSeen) < 3
     }
 
     private static func endpointName(_ endpoint: MIDIEndpointRef) -> String {

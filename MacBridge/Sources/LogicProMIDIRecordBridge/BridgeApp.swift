@@ -29,6 +29,7 @@ private struct BridgeMenuView: View {
                 .font(.headline)
 
             statusRow("USB iPad", value: bridge.usbStatus)
+            statusRow("Network MIDI", value: bridge.networkStatus)
             statusRow("MCU To Logic", value: bridge.mcuToLogicStatus)
             statusRow("MCU From Logic", value: bridge.mcuFromLogicStatus)
             statusRow("Instrument To Logic", value: bridge.instrumentToLogicStatus)
@@ -40,6 +41,32 @@ private struct BridgeMenuView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
 
+            DisclosureGroup("MIDI Diagnostics") {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Network session: \(bridge.networkSessionDiagnostics)")
+                    Text("Last input: \(bridge.lastObservedInput)")
+
+                    Divider()
+
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(Array(bridge.endpointDiagnostics.enumerated()), id: \.offset) { _, endpoint in
+                                Text(endpoint)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 180)
+
+                    Button("Copy Diagnostics") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(bridge.diagnosticReport, forType: .string)
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+
             HStack {
                 Button("Refresh") { bridge.refresh() }
                 Spacer()
@@ -47,7 +74,7 @@ private struct BridgeMenuView: View {
             }
         }
         .padding(16)
-        .frame(width: 330)
+        .frame(width: 480)
     }
 
     private func statusRow(_ label: String, value: String) -> some View {

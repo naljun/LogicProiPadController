@@ -6,42 +6,77 @@ import Foundation
 final class MIDIBridge: ObservableObject {
     @Published private(set) var isUSBConnected = false
     @Published private(set) var usbStatus = "Disconnected"
+    @Published private(set) var networkStatus = "Disconnected"
     @Published private(set) var mcuToLogicStatus = "Unavailable"
     @Published private(set) var mcuFromLogicStatus = "Unavailable"
     @Published private(set) var instrumentToLogicStatus = "Unavailable"
     @Published private(set) var lastEvent = "Started"
+    @Published private(set) var lastObservedInput = "No diagnostic MIDI input"
+    @Published private(set) var networkSessionDiagnostics = "Unavailable"
+    @Published private(set) var endpointDiagnostics: [String] = []
 
     private var client = MIDIClientRef()
     private var usbInputPort = MIDIPortRef()
     private var usbOutputPort = MIDIPortRef()
+    private var networkInputPort = MIDIPortRef()
+    private var diagnosticInputPort = MIDIPortRef()
     private var connectedUSBSource = MIDIEndpointRef()
     private var usbDestination = MIDIEndpointRef()
+    private var connectedNetworkSource = MIDIEndpointRef()
+    private var networkDestination = MIDIEndpointRef()
+    private var connectedDiagnosticSources: Set<MIDIEndpointRef> = []
+    private let networkSession = MIDINetworkSession.default()
 
     private var mcuToLogic = MIDIEndpointRef()
     private var mcuFromLogic = MIDIEndpointRef()
     private var instrumentToLogic = MIDIEndpointRef()
     private var frameDecoder = BridgeFrameStreamDecoder()
+    private var networkFrameDecoder = BridgeFrameStreamDecoder()
+    private var handshakeTimer: Timer?
 
     init() {
         createClient()
         createVirtualEndpoints()
         refresh()
+        handshakeTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.sendHandshakes() }
+        }
     }
 
     deinit {
         if connectedUSBSource != 0, usbInputPort != 0 {
             MIDIPortDisconnectSource(usbInputPort, connectedUSBSource)
         }
+        if connectedNetworkSource != 0, networkInputPort != 0 {
+            MIDIPortDisconnectSource(networkInputPort, connectedNetworkSource)
+        }
+        if diagnosticInputPort != 0 {
+            for source in connectedDiagnosticSources {
+                MIDIPortDisconnectSource(diagnosticInputPort, source)
+            }
+        }
+        handshakeTimer?.invalidate()
         [mcuToLogic, mcuFromLogic, instrumentToLogic]
             .filter { $0 != 0 }
             .forEach { MIDIEndpointDispose($0) }
         if usbInputPort != 0 { MIDIPortDispose(usbInputPort) }
         if usbOutputPort != 0 { MIDIPortDispose(usbOutputPort) }
+        if networkInputPort != 0 { MIDIPortDispose(networkInputPort) }
+        if diagnosticInputPort != 0 { MIDIPortDispose(diagnosticInputPort) }
         if client != 0 { MIDIClientDispose(client) }
     }
 
     func refresh() {
         reconnectUSBEndpoints()
+        refreshDiagnostics()
+        reconnectDiagnosticSources()
+    }
+
+    var diagnosticReport: String {
+        ([
+            "Network session: \(networkSessionDiagnostics)",
+            "Last input: \(lastObservedInput)"
+        ] + endpointDiagnostics).joined(separator: "\n")
     }
 
     private func createClient() {
@@ -58,6 +93,17 @@ final class MIDIBridge: ObservableObject {
             Task { @MainActor in self?.routeUSBBytes(bytes) }
         }
         MIDIOutputPortCreate(client, "iPad USB Output" as CFString, &usbOutputPort)
+        MIDIInputPortCreateWithBlock(client, "Network MIDI Input" as CFString, &networkInputPort) { [weak self] packetList, _ in
+            let bytes = Self.bytes(packetList)
+            Task { @MainActor in self?.routeNetworkBytes(bytes) }
+        }
+        MIDIInputPortCreateWithBlock(client, "MIDI Diagnostic Input" as CFString, &diagnosticInputPort) { [weak self] packetList, sourceRefCon in
+            let bytes = Self.bytes(packetList)
+            let source = sourceRefCon.map {
+                MIDIEndpointRef(UInt(bitPattern: $0))
+            } ?? 0
+            Task { @MainActor in self?.observeDiagnosticInput(bytes, source: source) }
+        }
     }
 
     private func createVirtualEndpoints() {
@@ -105,11 +151,15 @@ final class MIDIBridge: ObservableObject {
         isUSBConnected = connectedUSBSource != 0 && usbDestination != 0
         usbStatus = isUSBConnected ? "Connected" : "Disconnected"
         lastEvent = isUSBConnected ? "USB iPad connected" : "Waiting for USB iPad"
+        reconnectNetworkEndpoints()
+        sendHandshakes()
     }
 
     private func routeUSBBytes(_ bytes: [UInt8]) {
         for frame in frameDecoder.consume(bytes) {
             switch frame.lane {
+            case .control:
+                break
             case .mcu:
                 publish(frame.payload, from: mcuToLogic)
                 lastEvent = "USB MCU → Logic · \(frame.payload.count) bytes"
@@ -120,11 +170,110 @@ final class MIDIBridge: ObservableObject {
         }
     }
 
+    private func routeNetworkBytes(_ bytes: [UInt8]) {
+        for frame in networkFrameDecoder.consume(bytes) {
+            switch frame.lane {
+            case .control:
+                break
+            case .mcu:
+                publish(frame.payload, from: mcuToLogic)
+                lastEvent = "Network MCU → Logic · \(frame.payload.count) bytes"
+            case .instrument:
+                publish(frame.payload, from: instrumentToLogic)
+                lastEvent = "Network Instrument → Logic · \(frame.payload.count) bytes"
+            }
+        }
+    }
+
     private func sendToUSB(lane: BridgeLane, payload: [UInt8]) {
-        guard usbDestination != 0,
-              let bytes = BridgeFrameCodec.encode(lane: lane, payload: payload) else { return }
-        send(bytes, to: usbDestination)
-        lastEvent = "Logic MCU → USB · \(payload.count) bytes"
+        guard let bytes = BridgeFrameCodec.encode(lane: lane, payload: payload) else { return }
+        if isUSBConnected {
+            send(bytes, to: usbDestination)
+            lastEvent = "Logic MCU → USB · \(payload.count) bytes"
+        } else if isNetworkConnected {
+            send(bytes, to: networkDestination)
+            lastEvent = "Logic MCU → Network · \(payload.count) bytes"
+        }
+    }
+
+    private var isNetworkConnected: Bool {
+        connectedNetworkSource != 0
+            && networkDestination != 0
+    }
+
+    private func reconnectNetworkEndpoints() {
+        let source = endpoint(named: "Network", isSource: true)
+        if connectedNetworkSource != 0, connectedNetworkSource != source {
+            MIDIPortDisconnectSource(networkInputPort, connectedNetworkSource)
+            connectedNetworkSource = 0
+        }
+        if source != 0, connectedNetworkSource == 0,
+           MIDIPortConnectSource(networkInputPort, source, nil) == noErr {
+            connectedNetworkSource = source
+        }
+        networkDestination = endpoint(named: "Network", isSource: false)
+        networkStatus = isNetworkConnected ? "Connected" : "Waiting"
+    }
+
+    private func refreshDiagnostics() {
+        let sessionSource = networkSession.sourceEndpoint()
+        let sessionDestination = networkSession.destinationEndpoint()
+        networkSessionDiagnostics = [
+            networkSession.isEnabled ? "enabled" : "disabled",
+            "source #\(sessionSource)",
+            "destination #\(sessionDestination)",
+            "connections \(networkSession.connections().count)",
+            "contacts \(networkSession.contacts().count)"
+        ].joined(separator: " · ")
+
+        let sources = (0..<MIDIGetNumberOfSources()).map {
+            Self.endpointDescription(MIDIGetSource($0), kind: "Source")
+        }
+        let destinations = (0..<MIDIGetNumberOfDestinations()).map {
+            Self.endpointDescription(MIDIGetDestination($0), kind: "Destination")
+        }
+        endpointDiagnostics = sources + destinations
+    }
+
+    private func reconnectDiagnosticSources() {
+        guard diagnosticInputPort != 0 else { return }
+        let candidates = Set((0..<MIDIGetNumberOfSources()).compactMap { index -> MIDIEndpointRef? in
+            let source = MIDIGetSource(index)
+            guard source != 0,
+                  source != mcuToLogic,
+                  source != connectedUSBSource,
+                  !Self.endpointName(source).localizedCaseInsensitiveContains("iPad Controller") else {
+                return nil
+            }
+            return source
+        })
+
+        for source in connectedDiagnosticSources.subtracting(candidates) {
+            MIDIPortDisconnectSource(diagnosticInputPort, source)
+            connectedDiagnosticSources.remove(source)
+        }
+
+        for source in candidates.subtracting(connectedDiagnosticSources) {
+            let sourceRefCon = UnsafeMutableRawPointer(bitPattern: Int(source))
+            if MIDIPortConnectSource(diagnosticInputPort, source, sourceRefCon) == noErr {
+                connectedDiagnosticSources.insert(source)
+            }
+        }
+    }
+
+    private func observeDiagnosticInput(_ bytes: [UInt8], source: MIDIEndpointRef) {
+        guard source != 0, !bytes.isEmpty else { return }
+        let preview = bytes.prefix(12).map { String(format: "%02X", $0) }.joined(separator: " ")
+        lastObservedInput = "\(Self.endpointName(source)) · #\(source) · \(bytes.count) bytes · \(preview)"
+    }
+
+    private func sendHandshakes() {
+        guard let frame = BridgeFrameCodec.encode(
+            lane: .control,
+            payload: BridgeProtocolConstants.handshakePayload
+        ) else { return }
+        if isUSBConnected { send(frame, to: usbDestination) }
+        if isNetworkConnected { send(frame, to: networkDestination) }
     }
 
     private func publish(_ bytes: [UInt8], from source: MIDIEndpointRef) {
@@ -184,8 +333,38 @@ final class MIDIBridge: ObservableObject {
     }
 
     nonisolated private static func endpointName(_ endpoint: MIDIEndpointRef) -> String {
+        stringProperty(endpoint, property: kMIDIPropertyDisplayName)
+    }
+
+    nonisolated private static func endpointDescription(
+        _ endpoint: MIDIEndpointRef,
+        kind: String
+    ) -> String {
+        guard endpoint != 0 else { return "\(kind) unavailable" }
+        var uniqueID: Int32 = 0
+        let hasUniqueID = MIDIObjectGetIntegerProperty(
+            endpoint,
+            kMIDIPropertyUniqueID,
+            &uniqueID
+        ) == noErr
+        var entity = MIDIEntityRef()
+        var device = MIDIDeviceRef()
+        if MIDIEndpointGetEntity(endpoint, &entity) == noErr, entity != 0 {
+            _ = MIDIEntityGetDevice(entity, &device)
+        }
+
+        let entityName = entity == 0 ? "—" : stringProperty(entity, property: kMIDIPropertyDisplayName)
+        let deviceName = device == 0 ? "—" : stringProperty(device, property: kMIDIPropertyDisplayName)
+        let id = hasUniqueID ? String(uniqueID) : "—"
+        return "\(kind) #\(endpoint) · uid \(id) · \(endpointName(endpoint)) · entity \(entityName) · device \(deviceName)"
+    }
+
+    nonisolated private static func stringProperty(
+        _ object: MIDIObjectRef,
+        property: CFString
+    ) -> String {
         var value: Unmanaged<CFString>?
-        guard MIDIObjectGetStringProperty(endpoint, kMIDIPropertyDisplayName, &value) == noErr,
+        guard MIDIObjectGetStringProperty(object, property, &value) == noErr,
               let value else { return "" }
         return value.takeRetainedValue() as String
     }

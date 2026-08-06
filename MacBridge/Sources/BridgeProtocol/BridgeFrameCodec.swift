@@ -1,8 +1,13 @@
 import Foundation
 
 public enum BridgeLane: UInt8, Equatable {
+    case control = 0
     case mcu = 1
     case instrument = 2
+}
+
+public enum BridgeProtocolConstants {
+    public static let handshakePayload = Array("LPIC-BRIDGE-1".utf8)
 }
 
 public struct BridgeFrame: Equatable {
@@ -17,6 +22,10 @@ public struct BridgeFrame: Equatable {
 
 public enum BridgeFrameCodec {
     private static let prefix: [UInt8] = [0xF0, 0x7D, 0x4C, 0x50, 0x01]
+
+    public static func hasFramePrefix(_ bytes: [UInt8]) -> Bool {
+        bytes.starts(with: prefix)
+    }
 
     public static func encode(lane: BridgeLane, payload: [UInt8]) -> [UInt8]? {
         guard !payload.isEmpty, payload.count <= 0x3FFF else { return nil }
@@ -80,6 +89,8 @@ public enum BridgeFrameCodec {
 
 public struct BridgeFrameStreamDecoder {
     private var buffer: [UInt8] = []
+
+    public var isCollectingFrame: Bool { !buffer.isEmpty }
 
     public init() {}
 
