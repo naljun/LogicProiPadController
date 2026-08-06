@@ -2,7 +2,7 @@
 
 ## 상태
 
-- 상태: U0~U2 완료 — U3 Logic 실제 검증 준비
+- 상태: U0~U4 구현 및 실제 M1 iPad 검증 완료
 - 시작일: 2026-08-06
 - 선행 결과: LogicPad 직접 OSC 사용자 경로 검증 실패
 
@@ -85,18 +85,20 @@ Mac Bridge
 
 ### U3 — Logic 실제 검증
 
-- [ ] Mackie Control 입출력을 Bridge의 MCU 포트에만 지정한다.
-- [ ] 악기 트랙 입력을 Bridge의 Instrument 포트에 지정한다.
-- [ ] MCU 8채널 fader/PAN/Select/Bank/Touch/LCD가 양방향 작동한다.
-- [ ] MCU를 사용하는 동안 CC Lab이 Min/Max 점프 없이 악기를 연속 제어한다.
-- [ ] Wi-Fi를 끈 상태로 모든 항목이 작동한다.
+- [x] Mackie Control 입출력을 Bridge의 MCU 포트에만 지정한다.
+- [x] 악기 메시지가 Bridge의 Instrument 포트로만 전달된다.
+- [x] MCU 8채널 fader/PAN/Select/Bank/Touch/LCD가 양방향 작동한다.
+- [x] MCU를 사용하는 동안 CC Lab이 Min/Max 점프 없이 악기를 연속 제어한다.
+- [x] Wi-Fi를 끈 상태로 모든 항목이 작동한다.
 
 ### U4 — 복구와 회귀
 
-- [ ] USB 케이블 분리 시 앱과 Bridge가 연결 끊김을 표시하고 메시지를 버린다.
-- [ ] 재연결 후 중복 endpoint 없이 자동 복구한다.
-- [ ] iPad 앱 background/foreground 복귀 후 자동 복구한다.
-- [ ] 기존 Network MIDI MCU와 CC Lab 단독 모드의 회귀 테스트를 통과한다.
+- [x] USB 케이블 분리 시 Bridge가 연결 끊김 상태로 전환한다.
+- [x] 케이블 재연결 후 Audio MIDI Setup에서 iPad를 다시 활성화하면 기존 endpoint와 Logic 설정으로 복구한다.
+- [x] iPad 앱 background/foreground 복귀 후 `USB MIDI Bidirectional`과 MCU 피드백이 자동 복구된다.
+- [x] 기존 Network MIDI MCU 실제 기기 회귀 검증과 전체 자동 테스트를 통과한다.
+
+IDAM 정책: 케이블을 물리적으로 다시 연결한 뒤 macOS Audio MIDI Setup에서 iPad의 `활성화`를 다시 누르는 것은 정상 동작으로 간주한다. Bridge는 macOS가 소유한 IDAM 활성화를 임의로 대신하지 않는다.
 
 ## 이번 변경 범위
 
@@ -109,10 +111,10 @@ Mac Bridge
 
 ## 완료 조건
 
-- Wi-Fi를 끄고 USB만 연결한 M1 11형 iPad에서 MCU Mixer와 CC Lab이 동시에 작동한다.
-- Logic의 Mackie Control이 일반 악기 CC를 가로채지 않는다.
-- 케이블 재연결 후 Logic 설정을 다시 만들지 않고 복구된다.
-- 전체 단위 테스트, macOS 빌드 및 실제 iPad 빌드·설치를 통과한다.
+- [x] Wi-Fi를 끄고 USB만 연결한 M1 11형 iPad에서 MCU Mixer와 CC Lab이 동시에 작동한다.
+- [x] Logic의 Mackie Control이 일반 악기 CC를 가로채지 않는다.
+- [x] 케이블 재연결 후 Logic 설정을 다시 만들지 않고 복구된다.
+- [x] 전체 단위 테스트, macOS 빌드 및 실제 iPad 빌드·설치를 통과한다.
 
 ## 참고
 

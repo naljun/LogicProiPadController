@@ -1232,3 +1232,5 @@ Logic Pro 실기 검증과 감도 튜닝은 아직 진행 전이다. 이후 Xcod
 - Bridge가 MCU와 Instrument 가상 MIDI 포트를 분리해 Logic의 Mackie Control이 악기 CC를 가로채지 않게 한다.
 - 구현 전에 실제 M1 iPad에서 IDAM raw MIDI 왕복을 검증한다.
 - [Phase 5 Mac MIDI Bridge 및 USB 연결 계획](docs/phase-5-mac-bridge-usb-plan.md)
+
+구현 결과 Wi-Fi를 끈 M1 iPad에서 USB/IDAM만으로 MCU Mixer와 CC Lab을 동시에 사용할 수 있었다. 메뉴 막대 Bridge의 MCU/Instrument 포트 분리, MCU 양방향 피드백, 앱 복귀, 케이블 재연결 후 IDAM 수동 활성화 복구 및 기존 Network MIDI 회귀 검증을 완료했다.
