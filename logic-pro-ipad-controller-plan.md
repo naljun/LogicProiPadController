@@ -1225,3 +1225,10 @@ Logic Pro 실기 검증과 감도 튜닝은 아직 진행 전이다. 이후 Xcod
 - [Phase 4 OSC Mixer 검증 계획](docs/phase-4-osc-mixer-validation-plan.md)
 
 검증 결과 Bonjour를 통한 LogicPad 연결은 성공했지만, 내장 LogicPad 플러그인은 앱의 사용자 `/lpic/...` OSC 경로에 반응하지 않았다. 직접 OSC Mixer 확장은 중단하고 기존 MCU를 유지하며 Mac MIDI Bridge의 포트 분리 단계로 전환한다.
+
+### Phase 5 — Mac MIDI Bridge 및 USB 연결
+
+- Wi-Fi 없이 USB/IDAM만으로 iPad와 Mac Bridge가 MIDI를 양방향 교환한다.
+- Bridge가 MCU와 Instrument 가상 MIDI 포트를 분리해 Logic의 Mackie Control이 악기 CC를 가로채지 않게 한다.
+- 구현 전에 실제 M1 iPad에서 IDAM raw MIDI 왕복을 검증한다.
+- [Phase 5 Mac MIDI Bridge 및 USB 연결 계획](docs/phase-5-mac-bridge-usb-plan.md)

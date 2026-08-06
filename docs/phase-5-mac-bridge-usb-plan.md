@@ -1,0 +1,113 @@
+# Phase 5 Mac MIDI Bridge 및 USB 연결 계획
+
+## 상태
+
+- 상태: 설계 및 USB 가능성 검증 준비
+- 시작일: 2026-08-06
+- 선행 결과: LogicPad 직접 OSC 사용자 경로 검증 실패
+
+## 목표
+
+- Wi-Fi를 완전히 끈 상태에서도 USB 케이블 하나로 MCU Mixer와 CC Lab을 동시에 사용한다.
+- Mac Bridge가 Logic에 `MCU 전용`과 `Instrument 전용` 가상 MIDI 포트를 제공한다.
+- MCU의 양방향 페이더, PAN, Touch, Select, Bank 및 LCD 피드백을 유지한다.
+- CC Lab의 MIDI 채널과 CC/Pitch Bend 설정을 악기 트랙에 원형 그대로 전달한다.
+- USB 분리 또는 앱 복귀 후 연결 상태와 복구 방법을 명확히 표시한다.
+
+## 전송 구조
+
+```text
+iPad 앱
+  MCU Mixer / CC Lab
+       │
+       │ Core MIDI over USB (IDAM)
+       ▼
+Mac Bridge
+  용도 프레임 해제 / 상태 진단
+       ├── MCU 가상 MIDI In/Out ── Logic Mackie Control
+       └── Instrument 가상 MIDI In ── Logic 악기 트랙
+```
+
+## 핵심 설계
+
+### USB 연결
+
+- M1 iPad를 USB로 Mac에 연결한다.
+- macOS `오디오 MIDI 설정 > 오디오 기기`에서 iPad의 `활성화`를 누른다.
+- iPad 앱은 IDAM Core MIDI destination/source를 찾아 USB 상태를 표시한다.
+- Wi-Fi와 Network MIDI를 끈 상태에서 송신과 피드백 왕복을 검증한다.
+
+### 포트 분리
+
+- 한 USB MIDI 스트림에서 MIDI 메시지 종류만으로 MCU와 Instrument를 구분하지 않는다.
+- MCU PAN CC와 일반 악기 CC, MCU fader Pitch Bend와 악기 Pitch Bend가 겹칠 수 있기 때문이다.
+- iPad가 각 payload에 `MCU` 또는 `Instrument` 용도를 명시한 7-bit-safe 자체 프레임을 붙인다.
+- Mac Bridge는 프레임을 검증하고 원래 MIDI bytes를 복원해 해당 가상 포트로만 전달한다.
+- Logic의 MCU 피드백은 Bridge가 `MCU` 프레임으로 감싸 iPad에 돌려보낸다.
+
+### Logic 가상 포트
+
+- `LogicProMCP MCU To Logic`: Mackie Control 입력
+- `LogicProMCP MCU From Logic`: Mackie Control 출력
+- `LogicProMCP Instrument To Logic`: 소프트웨어 악기 트랙 입력
+- 가상 endpoint의 고유 ID를 보존해 Logic의 장치 설정이 재실행 후에도 유지되게 한다.
+
+## 구현 단계와 게이트
+
+### U0 — IDAM 실기 검증
+
+- [ ] USB 연결 후 Audio MIDI Setup에서 iPad를 활성화할 수 있다.
+- [ ] iPad 앱에서 IDAM source/destination을 식별할 수 있다.
+- [ ] Wi-Fi와 Network MIDI를 끈 상태에서 Mac과 iPad가 raw MIDI를 양방향 교환한다.
+- 실패하면 Bridge 전체 구현 전에 원인과 지원 범위를 다시 결정한다.
+
+### U1 — Mac Bridge 최소 골격
+
+- [ ] macOS 앱 타깃을 추가한다.
+- [ ] USB iPad 연결 상태와 최근 송수신을 표시한다.
+- [ ] MCU 양방향 및 Instrument 단방향 가상 MIDI endpoint를 생성한다.
+- [ ] Bridge 재실행 후 endpoint 이름과 고유 ID가 유지된다.
+
+### U2 — 용도 프레임과 라우팅
+
+- [ ] MCU/Instrument 프레임 encode/decode round-trip 테스트를 통과한다.
+- [ ] 잘못된 길이, 불완전 프레임 및 checksum 오류를 안전하게 무시한다.
+- [ ] MCU SysEx LCD payload도 손실 없이 왕복한다.
+- [ ] 같은 MIDI 채널·CC 번호를 사용해도 두 출력 사이에 누출되지 않는다.
+
+### U3 — Logic 실제 검증
+
+- [ ] Mackie Control 입출력을 Bridge의 MCU 포트에만 지정한다.
+- [ ] 악기 트랙 입력을 Bridge의 Instrument 포트에 지정한다.
+- [ ] MCU 8채널 fader/PAN/Select/Bank/Touch/LCD가 양방향 작동한다.
+- [ ] MCU를 사용하는 동안 CC Lab이 Min/Max 점프 없이 악기를 연속 제어한다.
+- [ ] Wi-Fi를 끈 상태로 모든 항목이 작동한다.
+
+### U4 — 복구와 회귀
+
+- [ ] USB 케이블 분리 시 앱과 Bridge가 연결 끊김을 표시하고 메시지를 버린다.
+- [ ] 재연결 후 중복 endpoint 없이 자동 복구한다.
+- [ ] iPad 앱 background/foreground 복귀 후 자동 복구한다.
+- [ ] 기존 Network MIDI MCU와 CC Lab 단독 모드의 회귀 테스트를 통과한다.
+
+## 이번 변경 범위
+
+1. U0 IDAM 실기 검증 도구와 상태 표시
+2. U1 Mac Bridge 최소 골격과 가상 endpoint
+3. U2 프레임 codec 및 포트 분리
+4. U3 실제 Logic 연결 검증
+
+자동 연결 고도화와 Wi-Fi Bridge fallback은 USB 경로가 통과한 뒤 진행한다.
+
+## 완료 조건
+
+- Wi-Fi를 끄고 USB만 연결한 M1 11형 iPad에서 MCU Mixer와 CC Lab이 동시에 작동한다.
+- Logic의 Mackie Control이 일반 악기 CC를 가로채지 않는다.
+- 케이블 재연결 후 Logic 설정을 다시 만들지 않고 복구된다.
+- 전체 단위 테스트, macOS 빌드 및 실제 iPad 빌드·설치를 통과한다.
+
+## 참고
+
+- [Apple Audio MIDI Setup: 오디오 기기 설정](https://support.apple.com/guide/audio-midi-setup/set-up-audio-devices-ams59f301fda/mac)
+- [Apple Core MIDI: MIDI Services](https://developer.apple.com/documentation/coremidi/midi-services)
+- [Apple Core MIDI: MIDIDestinationCreateWithProtocol](https://developer.apple.com/documentation/coremidi/mididestinationcreatewithprotocol(_:_:_:_:_:))
