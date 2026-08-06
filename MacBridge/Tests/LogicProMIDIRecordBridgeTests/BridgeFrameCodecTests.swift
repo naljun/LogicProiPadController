@@ -16,6 +16,20 @@ final class BridgeFrameCodecTests: XCTestCase {
             BridgeFrameCodec.decode(encoded),
             BridgeFrame(lane: .control, payload: BridgeProtocolConstants.handshakePayload)
         )
+
+        let acknowledgement = try XCTUnwrap(
+            BridgeFrameCodec.encode(
+                lane: .control,
+                payload: BridgeProtocolConstants.handshakeAcknowledgementPayload
+            )
+        )
+        XCTAssertEqual(
+            BridgeFrameCodec.decode(acknowledgement),
+            BridgeFrame(
+                lane: .control,
+                payload: BridgeProtocolConstants.handshakeAcknowledgementPayload
+            )
+        )
     }
 
     func testMCUSysExRoundTripPreservesHighBits() throws {

@@ -32,6 +32,7 @@ final class MIDIBridge: ObservableObject {
     private var instrumentToLogic = MIDIEndpointRef()
     private var frameDecoder = BridgeFrameStreamDecoder()
     private var networkFrameDecoder = BridgeFrameStreamDecoder()
+    private var lastNetworkPeerSeen: Date?
     private var handshakeTimer: Timer?
 
     init() {
@@ -172,9 +173,13 @@ final class MIDIBridge: ObservableObject {
 
     private func routeNetworkBytes(_ bytes: [UInt8]) {
         for frame in networkFrameDecoder.consume(bytes) {
+            lastNetworkPeerSeen = Date()
+            refreshNetworkStatus()
             switch frame.lane {
             case .control:
-                break
+                if frame.payload == BridgeProtocolConstants.handshakeAcknowledgementPayload {
+                    lastEvent = "Network iPad handshake acknowledged"
+                }
             case .mcu:
                 publish(frame.payload, from: mcuToLogic)
                 lastEvent = "Network MCU → Logic · \(frame.payload.count) bytes"
@@ -190,29 +195,66 @@ final class MIDIBridge: ObservableObject {
         if isUSBConnected {
             send(bytes, to: usbDestination)
             lastEvent = "Logic MCU → USB · \(payload.count) bytes"
-        } else if isNetworkConnected {
+        } else if isNetworkPeerConnected {
             send(bytes, to: networkDestination)
             lastEvent = "Logic MCU → Network · \(payload.count) bytes"
         }
     }
 
-    private var isNetworkConnected: Bool {
+    private var hasNetworkEndpoints: Bool {
         connectedNetworkSource != 0
             && networkDestination != 0
     }
 
+    private var isNetworkPeerConnected: Bool {
+        guard hasNetworkEndpoints, let lastNetworkPeerSeen else { return false }
+        return Date().timeIntervalSince(lastNetworkPeerSeen) < 3
+    }
+
     private func reconnectNetworkEndpoints() {
-        let source = endpoint(named: "Network", isSource: true)
+        let pair = networkEndpointPair()
+        let source = pair?.source ?? 0
         if connectedNetworkSource != 0, connectedNetworkSource != source {
             MIDIPortDisconnectSource(networkInputPort, connectedNetworkSource)
             connectedNetworkSource = 0
+            lastNetworkPeerSeen = nil
         }
         if source != 0, connectedNetworkSource == 0,
            MIDIPortConnectSource(networkInputPort, source, nil) == noErr {
             connectedNetworkSource = source
         }
-        networkDestination = endpoint(named: "Network", isSource: false)
-        networkStatus = isNetworkConnected ? "Connected" : "Waiting"
+        if networkDestination != pair?.destination {
+            lastNetworkPeerSeen = nil
+        }
+        networkDestination = pair?.destination ?? 0
+        refreshNetworkStatus()
+    }
+
+    private func networkEndpointPair() -> (source: MIDIEndpointRef, destination: MIDIEndpointRef)? {
+        for sourceIndex in 0..<MIDIGetNumberOfSources() {
+            let source = MIDIGetSource(sourceIndex)
+            let name = Self.endpointName(source)
+            guard source != 0,
+                  name.localizedCaseInsensitiveContains("RTP") else { continue }
+
+            for destinationIndex in 0..<MIDIGetNumberOfDestinations() {
+                let destination = MIDIGetDestination(destinationIndex)
+                if destination != 0, Self.endpointName(destination) == name {
+                    return (source, destination)
+                }
+            }
+        }
+        return nil
+    }
+
+    private func refreshNetworkStatus() {
+        if isNetworkPeerConnected {
+            networkStatus = "Connected"
+        } else if hasNetworkEndpoints {
+            networkStatus = "Handshake"
+        } else {
+            networkStatus = "Waiting"
+        }
     }
 
     private func refreshDiagnostics() {
@@ -273,7 +315,8 @@ final class MIDIBridge: ObservableObject {
             payload: BridgeProtocolConstants.handshakePayload
         ) else { return }
         if isUSBConnected { send(frame, to: usbDestination) }
-        if isNetworkConnected { send(frame, to: networkDestination) }
+        if hasNetworkEndpoints { send(frame, to: networkDestination) }
+        refreshNetworkStatus()
     }
 
     private func publish(_ bytes: [UInt8], from source: MIDIEndpointRef) {

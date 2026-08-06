@@ -329,6 +329,7 @@ final class MIDIManager: ObservableObject {
             case .control:
                 if frame.payload == BridgeProtocolConstants.handshakePayload {
                     networkBridgeLastSeen = Date()
+                    sendBridgeHandshakeAcknowledgement()
                 }
             case .mcu:
                 consumeMCUPayload(frame.payload)
@@ -361,6 +362,15 @@ final class MIDIManager: ObservableObject {
               destination != networkSession.destinationEndpoint() || networkSession.isEnabled else { return }
         send(bytes: bytes, lane: .mcu, to: destination)
         lastMCUSent = diagnostic
+    }
+
+    private func sendBridgeHandshakeAcknowledgement() {
+        guard let destination = selectedDestinationID else { return }
+        send(
+            bytes: BridgeProtocolConstants.handshakeAcknowledgementPayload,
+            lane: .control,
+            to: destination
+        )
     }
 
     private func sendCC(
@@ -397,7 +407,13 @@ final class MIDIManager: ObservableObject {
         }
 
         let status = MIDISend(outputPort, destination, &packetList)
-        lastTransportSend = "\(lane == .mcu ? "MCU" : "Instrument") · \(outputBytes.count) bytes · status \(status)"
+        let laneName: String
+        switch lane {
+        case .control: laneName = "Control"
+        case .mcu: laneName = "MCU"
+        case .instrument: laneName = "Instrument"
+        }
+        lastTransportSend = "\(laneName) · \(outputBytes.count) bytes · status \(status)"
     }
 
     private var isUSBBridgeSelected: Bool {

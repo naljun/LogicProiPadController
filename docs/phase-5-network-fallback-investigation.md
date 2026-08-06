@@ -132,6 +132,15 @@ Bridge 시작 시에는 endpoint가 없고 RTP 연결 이후 생성되지만, Co
 
 완료 조건: USB를 분리한 상태에서 Bridge가 `Network MIDI Connected`를 표시하고 최근 이벤트에 `Network MCU → Logic`이 나타난다.
 
+실기 결과: 통과
+
+- 같은 표시명과 `RTP` 식별자를 가진 시스템 source/destination 쌍을 Bridge가 선택했다.
+- Bridge handshake를 받은 iPad가 공유 control frame으로 ACK를 회신했다.
+- Bridge는 ACK 또는 유효한 framed packet 수신 후에만 `Network MIDI Connected`를 표시했다.
+- USB를 분리하고 Logic Mackie Control 포트를 Bridge 가상 포트에 고정한 상태에서 MCU 제어가 정상 작동했다.
+- 실제 M1 11형 iPad에서 사용자가 전체 동작이 정상임을 확인했다.
+- N2 Bonjour 직접 연결은 필요하지 않으므로 보류한다.
+
 상태 의미:
 
 - `Unavailable`: 사용할 endpoint를 찾지 못함
@@ -173,4 +182,4 @@ N1로 사용할 endpoint가 없다면 다음 방식으로 진행한다.
 
 ## 현재 결론
 
-iPad에서 Mac으로 향하는 RTP-MIDI 입력은 정상이다. Mac에서 iPad로 향하는 출력과 Bridge의 Network endpoint 구독은 아직 확인되지 않았다. 현재 확인된 실패 지점은 `Mac Network MIDI ↔ Bridge 가상 MCU 포트` 사이이며, Logic 설정이나 iPad의 CC/MCU 생성 코드를 다시 바꾸기보다 Bridge가 실제 Network endpoint를 관찰하고 소유하는 방식을 먼저 확정해야 한다.
+Audio MIDI 설정이 제공하는 시스템 RTP source/destination 쌍을 사용해 Bridge Network fallback이 양방향으로 작동한다. 프로세스별 `MIDINetworkSession.default()`나 Bonjour 직접 연결은 필요하지 않았다. 남은 작업은 USB와 Network가 동시에 존재할 때 USB 우선 전송, USB 분리 후 Network 복귀, handshake 만료 시 raw Network 호환 동작을 N3에서 검증하는 것이다.

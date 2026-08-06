@@ -8,6 +8,7 @@ public enum BridgeLane: UInt8, Equatable {
 
 public enum BridgeProtocolConstants {
     public static let handshakePayload = Array("LPIC-BRIDGE-1".utf8)
+    public static let handshakeAcknowledgementPayload = Array("LPIC-IPAD-1".utf8)
 }
 
 public struct BridgeFrame: Equatable {

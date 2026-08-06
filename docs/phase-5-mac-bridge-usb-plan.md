@@ -104,9 +104,9 @@ IDAM 정책: 케이블을 물리적으로 다시 연결한 뒤 macOS Audio MIDI 
 
 중간 조사 및 해결 순서: [phase-5-network-fallback-investigation.md](phase-5-network-fallback-investigation.md)
 
-- [ ] Logic Mackie Control 입출력을 Bridge의 MCU 가상 포트에 계속 고정한다.
-- [ ] Bridge가 USB/IDAM과 Network MIDI source/destination을 동시에 감시한다.
-- [ ] Bridge handshake를 받은 transport에서만 iPad가 lane 프레임을 사용한다.
+- [x] Logic Mackie Control 입출력을 Bridge의 MCU 가상 포트에 계속 고정한다.
+- [x] Bridge가 USB/IDAM과 Network MIDI source/destination을 동시에 감시한다.
+- [x] Bridge handshake를 받은 Network transport에서 iPad가 lane 프레임을 사용한다.
 - [ ] USB와 Network가 모두 있으면 USB를 피드백 우선 경로로 사용한다.
 - [ ] USB가 끊기면 Network MIDI로 전환하고 Logic Control Surface 설정을 바꾸지 않는다.
 - [ ] Bridge handshake가 만료되면 기존 Network MIDI 직접 연결은 raw MCU 방식으로 복귀한다.
