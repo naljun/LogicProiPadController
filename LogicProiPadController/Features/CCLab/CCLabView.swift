@@ -464,7 +464,17 @@ private struct CCLabAssignmentEditor: View {
                             ForEach(CCLabCCOutputMode.allCases) { Text($0.title).tag($0) }
                         }
                         if draft.outputMode == .instrument {
-                            Stepper("Initial Value \(draft.initialValue)", value: $draft.initialValue, in: 0...127)
+                            HStack {
+                                Text("Initial Value")
+                                Slider(value: initialValueBinding, in: 0...127, step: 1)
+                                TextField("0…127", value: $draft.initialValue, format: .number)
+                                    .keyboardType(.numberPad)
+                                    .multilineTextAlignment(.trailing)
+                                    .frame(width: 64)
+                                    .onChange(of: draft.initialValue) { _, value in
+                                        draft.initialValue = min(max(value, 0), 127)
+                                    }
+                            }
                             Text("Sends absolute CC values for instrument MIDI input. Disconnect Network from Mackie Control input while testing.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -516,5 +526,12 @@ private struct CCLabAssignmentEditor: View {
                 }
             }
         }
+    }
+
+    private var initialValueBinding: Binding<Double> {
+        Binding(
+            get: { Double(draft.initialValue) },
+            set: { draft.initialValue = min(max(Int($0.rounded()), 0), 127) }
+        )
     }
 }
