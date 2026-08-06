@@ -41,6 +41,7 @@ final class MIDIManager: ObservableObject {
     @Published private(set) var mcuState = MCUControllerState()
     @Published private(set) var lastMCUReceived = "—"
     @Published private(set) var lastMCUSent = "—"
+    @Published private(set) var genericFeedbackValues: [MIDIMessageAddress: Int] = [:]
 
     private var client = MIDIClientRef()
     private var outputPort = MIDIPortRef()
@@ -49,6 +50,7 @@ final class MIDIManager: ObservableObject {
     private let networkSession = MIDINetworkSession.default()
     private var networkSessionCancellable: AnyCancellable?
     private var mcuParser = MCUMessageParser()
+    private var genericMIDIParser = GenericMIDIParser()
     private var touchedMCUSlots: Set<Int> = []
 
     var selectedDestination: MIDIDestination? {
@@ -111,6 +113,8 @@ final class MIDIManager: ObservableObject {
             endMCUTouch()
             mcuState.resetForBankChange()
             mcuParser = MCUMessageParser()
+            genericMIDIParser = GenericMIDIParser()
+            genericFeedbackValues.removeAll()
         }
         networkSession.connectionPolicy = .anyone
         networkSession.isEnabled = isEnabled
@@ -141,12 +145,18 @@ final class MIDIManager: ObservableObject {
     }
 
     func sendRelativeCC(controller: UInt8, delta: Int) {
-        guard let destination = selectedDestinationID, delta != 0 else { return }
-        guard destination != networkSession.destinationEndpoint()
-                || networkSession.isEnabled else { return }
+        guard let address = MIDIMessageAddress(
+            channel: 1,
+            signal: .controlChange(controller: controller)
+        ) else { return }
+        sendRelativeMIDI(address: address, delta: delta)
+    }
 
-        for value in RelativeMIDIEncoder.values(for: delta) {
-            sendCC(controller: controller, value: value, to: destination)
+    func sendRelativeMIDI(address: MIDIMessageAddress, delta: Int) {
+        guard let destination = selectedDestinationID, delta != 0 else { return }
+        guard destination != networkSession.destinationEndpoint() || networkSession.isEnabled else { return }
+        for bytes in GenericMIDIProtocol.relativeMessages(address: address, delta: delta) {
+            send(bytes: bytes, to: destination)
         }
     }
 
@@ -229,6 +239,9 @@ final class MIDIManager: ObservableObject {
     private func refreshNetworkState() {
         isNetworkSessionEnabled = networkSession.isEnabled
         networkConnectionCount = networkSession.connections().count
+        if networkConnectionCount == 0 {
+            genericFeedbackValues.removeAll()
+        }
         updateMCUInputConnection()
         refreshDestinations()
     }
@@ -252,6 +265,9 @@ final class MIDIManager: ObservableObject {
     }
 
     private func receiveMCUBytes(_ bytes: [UInt8]) {
+        for feedback in genericMIDIParser.consume(bytes) {
+            genericFeedbackValues[feedback.address] = feedback.value
+        }
         let messages = mcuParser.consume(bytes)
         for message in messages {
             mcuState.apply(message)

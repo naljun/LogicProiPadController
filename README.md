@@ -17,6 +17,9 @@ Logic Pro의 현재 값을 덮어쓰지 않고 손가락 이동량만 전송하�
 - MCU fader touch와 Bank Left/Right
 - MCU PAN 상대 스와이프와 V-Pot ring 피드백
 - 같은 종류의 PAN 또는 볼륨 다중 선택·그룹 상대 조작
+- CC Lab 4개 세로 상대 패드와 상대 XY 패드
+- MIDI 채널별 CC/Pitch Bend Assign, Logic 절대 피드백 및 프리셋
+- CC Hold/Return과 XY 크로스헤어
 
 ## CC Lab 연결
 
@@ -51,6 +54,14 @@ MCU Mixer에서는 Controller Assignment를 학습하지 않는다. Network MIDI
 상세 구현 범위와 실제 기기 검증 항목은 [Phase 1 MCU 페이더 선택·상대 스와이프 계획](docs/phase-1-mcu-fader-swipe-plan.md)에 기록한다.
 
 PAN·그룹 컨트롤의 구현 범위와 검증 항목은 [Phase 2 PAN·그룹 상대 컨트롤 계획](docs/phase-2-pan-group-control-plan.md)에 기록한다. 일반 탭은 해당 카드 하나를 선택한다. 한 카드를 계속 누른 상태에서 같은 종류의 다른 카드를 탭하면 그룹에 추가하거나 그룹에서 제거한다.
+
+## CC Lab 멀티패드
+
+CC Lab은 왼쪽의 세로 상대 패드 4개와 오른쪽 XY 상대 패드로 구성된다. 각 패드 또는 축의 설정 버튼에서 이름, MIDI 채널, CC/Pitch Bend, 감도, 가속 및 CC release 동작을 지정한다. Pitch Bend는 증분 메시지 직후 항상 중앙으로 복귀한다.
+
+Logic의 Controller Assignment는 CC 입력을 Relative 및 2의 보수 포맷으로 설정한다. 현재값 표시를 사용하려면 Logic 컨트롤 서피스 장치의 입력과 출력 포트를 모두 iPad Network MIDI 세션으로 지정한다. 피드백 전에도 상대 조작은 가능하지만 값 마커, XY 크로스헤어 및 Return은 피드백을 받은 뒤 활성화된다.
+
+프리셋은 `Save`, `Save As`, `Rename`, `Delete`로 관리한다. CC는 기본적으로 손을 놓은 현재 위치를 유지하며 Assign에서 Return을 명시적으로 켠 경우에만 지정값으로 복귀한다. 상세 구현과 검증은 [Phase 3 CC Lab 멀티패드·XY·프리셋 계획](docs/phase-3-cc-lab-multipad-plan.md)에 기록한다.
 
 ## 개발 환경
 

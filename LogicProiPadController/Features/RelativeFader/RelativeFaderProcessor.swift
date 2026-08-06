@@ -1,6 +1,6 @@
 import Foundation
 
-enum AccelerationProfile: String, CaseIterable, Identifiable {
+enum AccelerationProfile: String, CaseIterable, Identifiable, Codable {
     case precise
     case balanced
     case fast

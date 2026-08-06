@@ -20,6 +20,10 @@
 		01000000000000000000000B /* MCUControllerState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000000D /* MCUControllerState.swift */; };
 		01000000000000000000000C /* MCUMixerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000000E /* MCUMixerView.swift */; };
 		01000000000000000000000D /* MCUProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000000F /* MCUProtocolTests.swift */; };
+		01000000000000000000000E /* GenericMIDIProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000010 /* GenericMIDIProtocol.swift */; };
+		01000000000000000000000F /* CCLabModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000011 /* CCLabModel.swift */; };
+		010000000000000000000010 /* CCLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000012 /* CCLabView.swift */; };
+		010000000000000000000011 /* CCLabTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000013 /* CCLabTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -48,6 +52,10 @@
 		02000000000000000000000D /* MCUControllerState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCUControllerState.swift; sourceTree = "<group>"; };
 		02000000000000000000000E /* MCUMixerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCUMixerView.swift; sourceTree = "<group>"; };
 		02000000000000000000000F /* MCUProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCUProtocolTests.swift; sourceTree = "<group>"; };
+		020000000000000000000010 /* GenericMIDIProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenericMIDIProtocol.swift; sourceTree = "<group>"; };
+		020000000000000000000011 /* CCLabModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CCLabModel.swift; sourceTree = "<group>"; };
+		020000000000000000000012 /* CCLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CCLabView.swift; sourceTree = "<group>"; };
+		020000000000000000000013 /* CCLabTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CCLabTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -103,6 +111,7 @@
 			children = (
 				050000000000000000000005 /* RelativeFader */,
 				05000000000000000000000A /* MCUMixer */,
+				05000000000000000000000B /* CCLab */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -123,6 +132,7 @@
 				02000000000000000000000A /* RelativeMIDIEncoder.swift */,
 				02000000000000000000000C /* MCUProtocol.swift */,
 				02000000000000000000000D /* MCUControllerState.swift */,
+				020000000000000000000010 /* GenericMIDIProtocol.swift */,
 			);
 			path = MIDI;
 			sourceTree = "<group>";
@@ -133,6 +143,7 @@
 				020000000000000000000006 /* RelativeFaderProcessorTests.swift */,
 				02000000000000000000000B /* RelativeMIDIEncoderTests.swift */,
 				02000000000000000000000F /* MCUProtocolTests.swift */,
+				020000000000000000000013 /* CCLabTests.swift */,
 			);
 			path = LogicProiPadControllerTests;
 			sourceTree = "<group>";
@@ -160,6 +171,15 @@
 				02000000000000000000000E /* MCUMixerView.swift */,
 			);
 			path = MCUMixer;
+			sourceTree = "<group>";
+		};
+		05000000000000000000000B /* CCLab */ = {
+			isa = PBXGroup;
+			children = (
+				020000000000000000000011 /* CCLabModel.swift */,
+				020000000000000000000012 /* CCLabView.swift */,
+			);
+			path = CCLab;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -269,6 +289,9 @@
 				01000000000000000000000A /* MCUProtocol.swift in Sources */,
 				01000000000000000000000B /* MCUControllerState.swift in Sources */,
 				01000000000000000000000C /* MCUMixerView.swift in Sources */,
+				01000000000000000000000E /* GenericMIDIProtocol.swift in Sources */,
+				01000000000000000000000F /* CCLabModel.swift in Sources */,
+				010000000000000000000010 /* CCLabView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -279,6 +302,7 @@
 				010000000000000000000006 /* RelativeFaderProcessorTests.swift in Sources */,
 				010000000000000000000009 /* RelativeMIDIEncoderTests.swift in Sources */,
 				01000000000000000000000D /* MCUProtocolTests.swift in Sources */,
+				010000000000000000000011 /* CCLabTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

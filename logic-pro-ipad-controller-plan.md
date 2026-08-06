@@ -1187,3 +1187,21 @@ Logic Pro 실기 검증과 감도 튜닝은 아직 진행 전이다. 이후 Xcod
 - [Phase 2 PAN·그룹 상대 컨트롤 계획](docs/phase-2-pan-group-control-plan.md)
 
 이번 단계에서는 Logic의 트랙 그룹을 생성하지 않으며, 앱에서 선택한 여러 채널에 동일한 상대 조작을 전송하는 그룹 컨트롤만 구현한다.
+
+---
+
+## 24. 현재 작업 목표
+
+### Phase 3 CC Lab 멀티패드·XY·프리셋
+
+상태: 구현 중
+
+목표:
+
+- CC Lab을 4개 세로 상대 패드와 하나의 상대 XY 패드로 확장한다.
+- 6개 축에 MIDI 채널과 CC/Pitch Bend를 Assign하고 Logic 절대 피드백을 표시한다.
+- Assign별 감도·가속·Return 설정과 이름을 가진 여러 프리셋을 저장한다.
+
+상세 계획과 검증 기록:
+
+- [Phase 3 CC Lab 멀티패드·XY·프리셋 계획](docs/phase-3-cc-lab-multipad-plan.md)

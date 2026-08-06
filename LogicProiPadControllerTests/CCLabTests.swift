@@ -1,0 +1,115 @@
+import XCTest
+@testable import LogicProiPadController
+
+final class GenericMIDIProtocolTests: XCTestCase {
+    func testRelativeCCUsesSelectedChannelAndTwosComplement() throws {
+        let address = try XCTUnwrap(MIDIMessageAddress(
+            channel: 3,
+            signal: .controlChange(controller: 11)
+        ))
+
+        XCTAssertEqual(GenericMIDIProtocol.relativeMessages(address: address, delta: 2), [
+            [0xB2, 0x0B, 0x02]
+        ])
+        XCTAssertEqual(GenericMIDIProtocol.relativeMessages(address: address, delta: -2), [
+            [0xB2, 0x0B, 0x7E]
+        ])
+    }
+
+    func testPitchBendIncrementAlwaysReturnsToCenter() throws {
+        let address = try XCTUnwrap(MIDIMessageAddress(channel: 16, signal: .pitchBend))
+
+        XCTAssertEqual(GenericMIDIProtocol.relativeMessages(address: address, delta: 1), [
+            [0xEF, 0x01, 0x40],
+            [0xEF, 0x00, 0x40]
+        ])
+        XCTAssertEqual(GenericMIDIProtocol.relativeMessages(address: address, delta: -1), [
+            [0xEF, 0x7F, 0x3F],
+            [0xEF, 0x00, 0x40]
+        ])
+    }
+
+    func testGenericFeedbackParsesRunningStatusAndPitchBend() {
+        var parser = GenericMIDIParser()
+
+        let feedback = parser.consume([
+            0xB1, 0x01, 0x20,
+            0x0B, 0x7F,
+            0xE2, 0x00, 0x40
+        ])
+
+        XCTAssertEqual(feedback, [
+            GenericMIDIFeedback(
+                address: MIDIMessageAddress(channel: 2, signal: .controlChange(controller: 1))!,
+                value: 32
+            ),
+            GenericMIDIFeedback(
+                address: MIDIMessageAddress(channel: 2, signal: .controlChange(controller: 11))!,
+                value: 127
+            ),
+            GenericMIDIFeedback(
+                address: MIDIMessageAddress(channel: 3, signal: .pitchBend)!,
+                value: 64
+            )
+        ])
+    }
+}
+
+final class CCLabModelTests: XCTestCase {
+    func testDefaultPresetMappings() {
+        let preset = CCLabPreset.defaultPreset
+
+        XCTAssertEqual(preset.assignment(for: .pad1).controller, 1)
+        XCTAssertEqual(preset.assignment(for: .pad2).controller, 11)
+        XCTAssertEqual(preset.assignment(for: .pad3).controller, 21)
+        XCTAssertEqual(preset.assignment(for: .pad4).controller, 2)
+        XCTAssertEqual(preset.assignment(for: .xAxis).controller, 1)
+        XCTAssertEqual(preset.assignment(for: .yAxis).controller, 11)
+        XCTAssertTrue(preset.assignments.allSatisfy { $0.channel == 1 && $0.releaseMode == .hold })
+    }
+
+    func testReturnCurvesHaveStableBoundaries() {
+        for curve in CCLabReturnCurve.allCases {
+            XCTAssertEqual(curve.progress(0), 0)
+            XCTAssertEqual(curve.progress(1), 1)
+        }
+    }
+
+    func testReturnDeltasReachTargetInBothDirections() {
+        let increasing = CCLabReturnEngine.deltas(
+            from: 20,
+            to: 100,
+            frameCount: 30,
+            curve: .easeOut
+        )
+        let decreasing = CCLabReturnEngine.deltas(
+            from: 100,
+            to: 20,
+            frameCount: 30,
+            curve: .easeInOut
+        )
+
+        XCTAssertEqual(increasing.reduce(20, +), 100)
+        XCTAssertEqual(decreasing.reduce(100, +), 20)
+    }
+
+    @MainActor
+    func testPresetStorePersistsExplicitSaveAsAndRename() throws {
+        let suiteName = "CCLabModelTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let store = CCLabPresetStore(defaults: defaults)
+
+        var assignment = store.draft.assignment(for: .pad1)
+        assignment.channel = 4
+        store.updateAssignment(assignment)
+        XCTAssertTrue(store.isDirty)
+
+        store.saveAs(name: "Synth")
+        store.rename(to: "Lead")
+        let reloaded = CCLabPresetStore(defaults: defaults)
+
+        XCTAssertEqual(reloaded.draft.name, "Lead")
+        XCTAssertEqual(reloaded.draft.assignment(for: .pad1).channel, 4)
+    }
+}
