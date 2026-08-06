@@ -77,12 +77,10 @@ final class CCLabModelTests: XCTestCase {
         XCTAssertEqual(preset.assignment(for: .xAxis).controller, 1)
         XCTAssertEqual(preset.assignment(for: .yAxis).controller, 11)
         XCTAssertTrue(preset.assignments.allSatisfy { $0.channel == 1 && $0.releaseMode == .hold })
-        XCTAssertTrue(preset.assignments.allSatisfy {
-            $0.outputMode == .controllerAssignment && $0.initialValue == 64
-        })
+        XCTAssertTrue(preset.assignments.allSatisfy { $0.outputMode == .instrument && $0.initialValue == 64 })
     }
 
-    func testLegacyAssignmentDefaultsToControllerAssignmentOutput() throws {
+    func testLegacyAssignmentDefaultsToInstrumentOutput() throws {
         let assignment = CCLabPreset.defaultPreset.assignment(for: .pad1)
         let encoded = try JSONEncoder().encode(assignment)
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
@@ -92,7 +90,7 @@ final class CCLabModelTests: XCTestCase {
 
         let decoded = try JSONDecoder().decode(CCLabAssignment.self, from: legacyData)
 
-        XCTAssertEqual(decoded.outputMode, .controllerAssignment)
+        XCTAssertEqual(decoded.outputMode, .instrument)
         XCTAssertEqual(decoded.initialValue, 64)
     }
 

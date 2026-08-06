@@ -135,7 +135,7 @@ struct CCLabAssignment: Codable, Equatable, Identifiable {
         signalKind = try container.decode(CCLabSignalKind.self, forKey: .signalKind)
         controller = try container.decode(Int.self, forKey: .controller)
         outputMode = try container.decodeIfPresent(CCLabCCOutputMode.self, forKey: .outputMode)
-            ?? .controllerAssignment
+            ?? .instrument
         initialValue = try container.decodeIfPresent(Int.self, forKey: .initialValue) ?? 64
         sensitivity = try container.decode(Double.self, forKey: .sensitivity)
         accelerationProfile = try container.decode(AccelerationProfile.self, forKey: .accelerationProfile)
@@ -198,7 +198,7 @@ struct CCLabPreset: Codable, Equatable, Identifiable {
             channel: 1,
             signalKind: .controlChange,
             controller: controller,
-            outputMode: .controllerAssignment,
+            outputMode: .instrument,
             initialValue: 64,
             sensitivity: 0.08,
             accelerationProfile: .balanced,

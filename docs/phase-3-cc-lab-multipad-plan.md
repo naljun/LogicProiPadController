@@ -31,7 +31,8 @@
 - 프리셋 편집은 명시적 Save/Save As/Rename/Delete 방식이다.
 - CC Assign은 `Controller Assignment` 상대 출력과 `Instrument` 절대 출력 중 하나를 선택한다.
 - Instrument 출력은 Assign별 시작값(기본 64)에서 시작하고, 같은 MIDI 주소는 현재 세션의 누적값을 공유한다.
-- 기존 프리셋에는 새 출력 설정이 없으므로 로드 시 `Controller Assignment`와 시작값 64를 적용한다.
+- CC의 기본 출력은 `Instrument`이며, 출력 설정이 없는 기존 프리셋도 로드 시 `Instrument`와 시작값 64를 적용한다.
+- Logic Controller Assignment용 상대 출력은 Assign에서 사용자가 명시적으로 선택한다.
 - Pitch Bend는 기존 중앙 기준 증분 동작만 사용하며 Instrument 절대 CC 출력 설정의 대상이 아니다.
 
 ## Instrument 출력 추가 목표 (2026-08-06)
