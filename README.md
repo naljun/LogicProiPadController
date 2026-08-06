@@ -61,6 +61,8 @@ CC Lab은 왼쪽의 세로 상대 패드 4개와 오른쪽 XY 상대 패드로 �
 
 Logic의 Controller Assignment는 CC 입력을 Relative 및 2의 보수 포맷으로 설정한다. 현재값 표시를 사용하려면 Logic 컨트롤 서피스 장치의 입력과 출력 포트를 모두 iPad Network MIDI 세션으로 지정한다. 피드백 전에도 상대 조작은 가능하지만 값 마커, XY 크로스헤어 및 Return은 피드백을 받은 뒤 활성화된다.
 
+일반 악기 CC를 조작할 때는 Assign의 `Output`을 `Instrument`로 바꾼다. 제스처는 상대 방식 그대로지만 앱이 시작값(기본 64)에 증분을 누적해 절대 CC `0...127`을 보낸다. 현재 Network 포트를 Mackie Control 입력으로 지정하면 Logic이 일반 악기 CC까지 가져가므로, Instrument 검증 중에는 Mackie Control의 입력 포트에서 Network를 해제해야 한다. MCU와 Instrument의 동시 사용을 위한 포트 분리는 후속 범위다.
+
 프리셋은 `Save`, `Save As`, `Rename`, `Delete`로 관리한다. CC는 기본적으로 손을 놓은 현재 위치를 유지하며 Assign에서 Return을 명시적으로 켠 경우에만 지정값으로 복귀한다. 상세 구현과 검증은 [Phase 3 CC Lab 멀티패드·XY·프리셋 계획](docs/phase-3-cc-lab-multipad-plan.md)에 기록한다.
 
 ## 개발 환경

@@ -6,6 +6,7 @@ struct CCLabView: View {
     @StateObject private var presetStore = CCLabPresetStore()
     @State private var editingAssignment: CCLabAssignment?
     @State private var returnTasks: [CCLabControlID: Task<Void, Never>] = [:]
+    @State private var instrumentValues: [MIDIMessageAddress: Int] = [:]
     @State private var nameInput = ""
     @State private var isSaveAsPresented = false
     @State private var isRenamePresented = false
@@ -97,7 +98,7 @@ struct CCLabView: View {
                 .disabled(presetStore.presets.count == 1)
 
             Spacer()
-            Text("Relative · Logic feedback 0…127")
+            Text("Relative gesture · Relative or Instrument CC output")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -128,7 +129,7 @@ struct CCLabView: View {
                 let assignment = presetStore.draft.assignment(for: id)
                 RelativeVerticalPad(
                     assignment: assignment,
-                    feedbackValue: feedbackValue(for: assignment),
+                    feedbackValue: displayedValue(for: assignment),
                     onSettings: { editingAssignment = assignment },
                     onTouchBegan: { cancelReturns(for: assignment) },
                     onDelta: { send(delta: $0, assignment: assignment) },
@@ -144,8 +145,8 @@ struct CCLabView: View {
         return RelativeXYPad(
             xAssignment: xAssignment,
             yAssignment: yAssignment,
-            xValue: feedbackValue(for: xAssignment),
-            yValue: feedbackValue(for: yAssignment),
+            xValue: displayedValue(for: xAssignment),
+            yValue: displayedValue(for: yAssignment),
             onEditX: { editingAssignment = xAssignment },
             onEditY: { editingAssignment = yAssignment },
             onTouchBegan: {
@@ -172,16 +173,33 @@ struct CCLabView: View {
         assignment.midiAddress.flatMap { midiManager.genericFeedbackValues[$0] }
     }
 
+    private func displayedValue(for assignment: CCLabAssignment) -> Int? {
+        guard assignment.signalKind == .controlChange,
+              assignment.outputMode == .instrument,
+              let address = assignment.midiAddress else {
+            return feedbackValue(for: assignment)
+        }
+        return instrumentValues[address] ?? min(max(assignment.initialValue, 0), 127)
+    }
+
     private func send(delta: Int, assignment: CCLabAssignment) {
         guard let address = assignment.midiAddress else { return }
-        midiManager.sendRelativeMIDI(address: address, delta: delta)
+        if assignment.signalKind == .controlChange, assignment.outputMode == .instrument {
+            let current = instrumentValues[address] ?? min(max(assignment.initialValue, 0), 127)
+            let next = CCLabInstrumentValueEngine.nextValue(current: current, delta: delta)
+            guard next != current else { return }
+            instrumentValues[address] = next
+            midiManager.sendAbsoluteCC(address: address, value: next)
+        } else {
+            midiManager.sendRelativeMIDI(address: address, delta: delta)
+        }
     }
 
     private func startReturn(for assignment: CCLabAssignment) {
         guard assignment.signalKind == .controlChange,
               assignment.releaseMode == .returnToValue,
-              let startValue = feedbackValue(for: assignment),
-              let address = assignment.midiAddress else { return }
+              let startValue = displayedValue(for: assignment),
+              assignment.midiAddress != nil else { return }
 
         cancelReturns(for: assignment)
         let target = min(max(assignment.returnTarget, 0), 127)
@@ -197,7 +215,7 @@ struct CCLabView: View {
             for delta in deltas {
                 guard !Task.isCancelled else { return }
                 if delta != 0 {
-                    midiManager.sendRelativeMIDI(address: address, delta: delta)
+                    send(delta: delta, assignment: assignment)
                 }
                 try? await Task.sleep(for: .milliseconds(16))
             }
@@ -442,6 +460,15 @@ private struct CCLabAssignmentEditor: View {
                     }
                     if draft.signalKind == .controlChange {
                         Stepper("CC \(draft.controller)", value: $draft.controller, in: 0...127)
+                        Picker("Output", selection: $draft.outputMode) {
+                            ForEach(CCLabCCOutputMode.allCases) { Text($0.title).tag($0) }
+                        }
+                        if draft.outputMode == .instrument {
+                            Stepper("Initial Value \(draft.initialValue)", value: $draft.initialValue, in: 0...127)
+                            Text("Sends absolute CC values for instrument MIDI input. Disconnect Network from Mackie Control input while testing.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     } else {
                         Text("Every increment returns immediately to Pitch Bend center.")
                             .foregroundStyle(.secondary)

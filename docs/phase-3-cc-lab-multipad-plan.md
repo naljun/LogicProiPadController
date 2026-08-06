@@ -14,6 +14,7 @@
 - Logic의 절대값 피드백을 `0...127`로 표시하고 XY 크로스헤어에 반영한다.
 - 이름을 가진 여러 프리셋을 저장·불러오기·이름 변경·삭제한다.
 - CC는 기본 Hold로 현 위치를 유지하고, 사용자가 명시적으로 켠 경우에만 지정값 Return을 제공한다.
+- 악기 플러그인용 Instrument 출력에서는 상대 제스처를 앱 내부 절대값에 누적해 일반 CC `0...127`로 전송한다.
 
 ## 확정 설계
 
@@ -28,6 +29,17 @@
 - 감도, 입력 가속, Hold/Return, Return 목표·시간·곡선은 Assign별로 저장한다.
 - CC Return을 명시적으로 켤 때 기본값은 목표 64, 0.5초, Ease Out이며 새 터치·프리셋 전환·연결 해제 시 취소한다.
 - 프리셋 편집은 명시적 Save/Save As/Rename/Delete 방식이다.
+- CC Assign은 `Controller Assignment` 상대 출력과 `Instrument` 절대 출력 중 하나를 선택한다.
+- Instrument 출력은 Assign별 시작값(기본 64)에서 시작하고, 같은 MIDI 주소는 현재 세션의 누적값을 공유한다.
+- 기존 프리셋에는 새 출력 설정이 없으므로 로드 시 `Controller Assignment`와 시작값 64를 적용한다.
+- Pitch Bend는 기존 중앙 기준 증분 동작만 사용하며 Instrument 절대 CC 출력 설정의 대상이 아니다.
+
+## Instrument 출력 추가 목표 (2026-08-06)
+
+- 확인된 현상: Mackie Control의 입력 포트가 `네트워크`이면 일반 악기 CC가 해당 포트에서 차단된다.
+- 확인된 현상: Mackie 입력을 해제하면 악기는 CC Lab의 상대값 `1/127`을 절대값으로 읽어 Min/Max로 움직인다.
+- 이번 범위: MCU 입력을 잠시 해제한 환경에서 CC Lab이 일반 악기를 자연스럽게 절대 CC로 조작하도록 한다.
+- 다음 범위: MCU와 Instrument를 동시에 사용할 수 있도록 Mac 측 MIDI 입력 포트를 분리한다.
 
 ## 구현 단계
 
@@ -38,6 +50,7 @@
 - [x] 4개 세로 스트립과 XY 상대 제스처
 - [x] Assign별 편집 UI
 - [ ] 실제 Logic 양방향 피드백 검증
+- [x] Instrument 절대 CC 출력과 앱 내부 누적값
 
 ### 2차 — 프리셋·표시·Return
 
@@ -56,6 +69,7 @@
 3. 프리셋 CRUD와 재실행 복원이 정상 동작한다.
 4. Return이 실제 피드백을 기준으로 동작하며 취소 조건을 지킨다.
 5. 단위 테스트, 실제 M1 iPad 빌드 및 Logic 검증을 통과한다.
+6. Instrument 출력에서 첫 터치는 값을 보내지 않고, 이후 증분은 시작값 또는 현재 세션 값에 누적된 절대 CC를 보낸다.
 
 ## 자동 검증 기록 (2026-08-06)
 
@@ -65,6 +79,8 @@
 - CC running status와 Pitch Bend 절대 피드백 파싱 통과
 - 기본 매핑, Return 곡선·목표 합계 및 프리셋 저장·재로드 통과
 - 실제 11형 M1 iPad용 서명 빌드, 설치 및 실행 성공
+- Instrument 절대 CC 인코딩, 누적값 상·하한 및 기존 프리셋 기본값 마이그레이션 테스트 통과
+- Instrument 출력 추가 후 M1 11형 iPad 시뮬레이터 전체 회귀 테스트 통과, 실제 M1 iPad 서명 빌드 및 설치 성공
 
 ## 실제 Logic 검증 대기 항목
 
@@ -76,3 +92,5 @@
 - [ ] C06: Hold는 손을 놓은 위치를 유지하고 명시적 Return만 지정값으로 움직인다.
 - [ ] C07: Return 시간·곡선, 재터치 취소 및 연결 해제 안전성이 정상이다.
 - [ ] C08: 프리셋 Save/Save As/Rename/Delete와 재실행 복원이 정상이다.
+- [ ] C09: Mackie 입력을 해제하고 Instrument 출력으로 설정하면 악기 CC가 Min/Max 점프 없이 연속 조작된다.
+- [ ] C10: Instrument 시작값, Hold 및 Return이 앱 내부 절대값을 기준으로 동작한다.

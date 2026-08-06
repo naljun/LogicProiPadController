@@ -31,6 +31,16 @@ enum CCLabSignalKind: String, CaseIterable, Codable, Identifiable {
     var title: String { self == .controlChange ? "CC" : "Pitch Bend" }
 }
 
+enum CCLabCCOutputMode: String, CaseIterable, Codable, Identifiable {
+    case controllerAssignment
+    case instrument
+
+    var id: Self { self }
+    var title: String {
+        self == .controllerAssignment ? "Controller Assignment" : "Instrument"
+    }
+}
+
 enum CCLabReleaseMode: String, CaseIterable, Codable, Identifiable {
     case hold
     case returnToValue
@@ -73,12 +83,67 @@ struct CCLabAssignment: Codable, Equatable, Identifiable {
     var channel: Int
     var signalKind: CCLabSignalKind
     var controller: Int
+    var outputMode: CCLabCCOutputMode
+    var initialValue: Int
     var sensitivity: Double
     var accelerationProfile: AccelerationProfile
     var releaseMode: CCLabReleaseMode
     var returnTarget: Int
     var returnDuration: Double
     var returnCurve: CCLabReturnCurve
+
+    init(
+        id: CCLabControlID,
+        name: String,
+        channel: Int,
+        signalKind: CCLabSignalKind,
+        controller: Int,
+        outputMode: CCLabCCOutputMode,
+        initialValue: Int,
+        sensitivity: Double,
+        accelerationProfile: AccelerationProfile,
+        releaseMode: CCLabReleaseMode,
+        returnTarget: Int,
+        returnDuration: Double,
+        returnCurve: CCLabReturnCurve
+    ) {
+        self.id = id
+        self.name = name
+        self.channel = channel
+        self.signalKind = signalKind
+        self.controller = controller
+        self.outputMode = outputMode
+        self.initialValue = initialValue
+        self.sensitivity = sensitivity
+        self.accelerationProfile = accelerationProfile
+        self.releaseMode = releaseMode
+        self.returnTarget = returnTarget
+        self.returnDuration = returnDuration
+        self.returnCurve = returnCurve
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, channel, signalKind, controller, outputMode, initialValue
+        case sensitivity, accelerationProfile, releaseMode, returnTarget, returnDuration, returnCurve
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(CCLabControlID.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        channel = try container.decode(Int.self, forKey: .channel)
+        signalKind = try container.decode(CCLabSignalKind.self, forKey: .signalKind)
+        controller = try container.decode(Int.self, forKey: .controller)
+        outputMode = try container.decodeIfPresent(CCLabCCOutputMode.self, forKey: .outputMode)
+            ?? .controllerAssignment
+        initialValue = try container.decodeIfPresent(Int.self, forKey: .initialValue) ?? 64
+        sensitivity = try container.decode(Double.self, forKey: .sensitivity)
+        accelerationProfile = try container.decode(AccelerationProfile.self, forKey: .accelerationProfile)
+        releaseMode = try container.decode(CCLabReleaseMode.self, forKey: .releaseMode)
+        returnTarget = try container.decode(Int.self, forKey: .returnTarget)
+        returnDuration = try container.decode(Double.self, forKey: .returnDuration)
+        returnCurve = try container.decode(CCLabReturnCurve.self, forKey: .returnCurve)
+    }
 
     var midiAddress: MIDIMessageAddress? {
         let signal: MIDISignal = signalKind == .controlChange
@@ -133,6 +198,8 @@ struct CCLabPreset: Codable, Equatable, Identifiable {
             channel: 1,
             signalKind: .controlChange,
             controller: controller,
+            outputMode: .controllerAssignment,
+            initialValue: 64,
             sensitivity: 0.08,
             accelerationProfile: .balanced,
             releaseMode: .hold,
@@ -158,6 +225,12 @@ enum CCLabReturnEngine {
             defer { previous = value }
             return value - previous
         }
+    }
+}
+
+enum CCLabInstrumentValueEngine {
+    static func nextValue(current: Int, delta: Int) -> Int {
+        min(max(current + delta, 0), 127)
     }
 }
 

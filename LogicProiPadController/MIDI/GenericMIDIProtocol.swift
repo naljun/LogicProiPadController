@@ -41,6 +41,15 @@ enum GenericMIDIProtocol {
         }
     }
 
+    static func absoluteCCMessage(address: MIDIMessageAddress, value: Int) -> [UInt8]? {
+        guard case let .controlChange(controller) = address.signal else { return nil }
+        return [
+            0xB0 | (address.channel - 1),
+            controller,
+            UInt8(clamping: min(max(value, 0), 127))
+        ]
+    }
+
     private static func pitchBend(channelNibble: UInt8, value: Int) -> [UInt8] {
         [
             0xE0 | channelNibble,

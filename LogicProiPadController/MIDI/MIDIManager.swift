@@ -160,6 +160,13 @@ final class MIDIManager: ObservableObject {
         }
     }
 
+    func sendAbsoluteCC(address: MIDIMessageAddress, value: Int) {
+        guard let destination = selectedDestinationID,
+              destination != networkSession.destinationEndpoint() || networkSession.isEnabled,
+              let bytes = GenericMIDIProtocol.absoluteCCMessage(address: address, value: value) else { return }
+        send(bytes: bytes, to: destination)
+    }
+
     func beginMCUTouch(slots: Set<Int>) {
         guard isMCUReady else { return }
         endMCUTouch()
