@@ -349,8 +349,7 @@ private struct RelativeXYPad: View {
     let onYDelta: (Int) -> Void
     let onTouchEnded: () -> Void
 
-    @State private var xProcessor = RelativeGestureProcessor()
-    @State private var yProcessor = RelativeGestureProcessor()
+    @State private var processor = RelativeXYGestureProcessor()
     @State private var isTouching = false
 
     var body: some View {
@@ -393,28 +392,25 @@ private struct RelativeXYPad: View {
                         let timestamp = ProcessInfo.processInfo.systemUptime
                         if !isTouching {
                             isTouching = true
-                            xProcessor.begin(at: value.location.x, timestamp: timestamp)
-                            yProcessor.begin(at: value.location.y, timestamp: timestamp)
+                            processor.begin(
+                                x: value.location.x,
+                                y: value.location.y,
+                                timestamp: timestamp
+                            )
                             onTouchBegan()
                             return
                         }
-                        if let xOutput = xProcessor.move(
-                            to: value.location.x,
+                        if let output = processor.move(
+                            x: value.location.x,
+                            y: value.location.y,
                             timestamp: timestamp,
-                            sensitivity: xAssignment.sensitivity,
-                            profile: xAssignment.accelerationProfile,
-                            direction: .positiveMovementIncreases
+                            xSensitivity: xAssignment.sensitivity,
+                            xProfile: xAssignment.accelerationProfile,
+                            ySensitivity: yAssignment.sensitivity,
+                            yProfile: yAssignment.accelerationProfile
                         ) {
-                            onXDelta(xOutput.midiDelta)
-                        }
-                        if let yOutput = yProcessor.move(
-                            to: value.location.y,
-                            timestamp: timestamp,
-                            sensitivity: yAssignment.sensitivity,
-                            profile: yAssignment.accelerationProfile,
-                            direction: .negativeMovementIncreases
-                        ) {
-                            onYDelta(yOutput.midiDelta)
+                            onXDelta(output.xMIDIDelta)
+                            onYDelta(output.yMIDIDelta)
                         }
                     }
                     .onEnded { _ in finishTouch() }
@@ -432,8 +428,7 @@ private struct RelativeXYPad: View {
 
     private func finishTouch() {
         guard isTouching else { return }
-        xProcessor.end()
-        yProcessor.end()
+        processor.end()
         isTouching = false
         onTouchEnded()
     }

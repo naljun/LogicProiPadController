@@ -146,3 +146,96 @@ final class CCLabModelTests: XCTestCase {
         XCTAssertEqual(reloaded.draft.assignment(for: .pad1).channel, 4)
     }
 }
+
+final class RelativeXYGestureProcessorTests: XCTestCase {
+    func testFirstTouchDoesNotCreateOutput() {
+        var processor = RelativeXYGestureProcessor()
+
+        XCTAssertNil(processor.move(
+            x: 100,
+            y: 100,
+            timestamp: 1,
+            xSensitivity: 0.08,
+            xProfile: .balanced,
+            ySensitivity: 0.08,
+            yProfile: .balanced
+        ))
+    }
+
+    func testDiagonalAndAxisMovementUseSameVectorSpeedGain() throws {
+        var axisProcessor = RelativeXYGestureProcessor()
+        axisProcessor.begin(x: 0, y: 0, timestamp: 1)
+        let axis = try XCTUnwrap(axisProcessor.move(
+            x: 100,
+            y: 0,
+            timestamp: 1.1,
+            xSensitivity: 0.08,
+            xProfile: .balanced,
+            ySensitivity: 0.08,
+            yProfile: .balanced
+        ))
+
+        let diagonalComponent = 100 / sqrt(2.0)
+        var diagonalProcessor = RelativeXYGestureProcessor()
+        diagonalProcessor.begin(x: 0, y: 0, timestamp: 1)
+        let diagonal = try XCTUnwrap(diagonalProcessor.move(
+            x: diagonalComponent,
+            y: diagonalComponent,
+            timestamp: 1.1,
+            xSensitivity: 0.08,
+            xProfile: .balanced,
+            ySensitivity: 0.08,
+            yProfile: .balanced
+        ))
+
+        XCTAssertEqual(diagonal.velocity, axis.velocity, accuracy: 0.001)
+        XCTAssertEqual(diagonal.xSpeedGain, axis.xSpeedGain, accuracy: 0.001)
+        XCTAssertEqual(diagonal.ySpeedGain, axis.ySpeedGain, accuracy: 0.001)
+    }
+
+    func testHorizontalMovementMatchesExistingOneAxisProcessor() throws {
+        var oneAxisProcessor = RelativeGestureProcessor()
+        oneAxisProcessor.begin(at: 0, timestamp: 1)
+        let oneAxis = try XCTUnwrap(oneAxisProcessor.move(
+            to: 100,
+            timestamp: 1.1,
+            sensitivity: 0.08,
+            profile: .balanced,
+            direction: .positiveMovementIncreases
+        ))
+
+        var xyProcessor = RelativeXYGestureProcessor()
+        xyProcessor.begin(x: 0, y: 0, timestamp: 1)
+        let xy = try XCTUnwrap(xyProcessor.move(
+            x: 100,
+            y: 0,
+            timestamp: 1.1,
+            xSensitivity: 0.08,
+            xProfile: .balanced,
+            ySensitivity: 0.08,
+            yProfile: .balanced
+        ))
+
+        XCTAssertEqual(xy.xMIDIDelta, oneAxis.midiDelta)
+        XCTAssertEqual(xy.yMIDIDelta, 0)
+    }
+
+    func testDiagonalOutputPreservesAxisComponentsAndDirections() throws {
+        var processor = RelativeXYGestureProcessor()
+        processor.begin(x: 0, y: 0, timestamp: 1)
+
+        let output = try XCTUnwrap(processor.move(
+            x: 60,
+            y: 80,
+            timestamp: 1.1,
+            xSensitivity: 1,
+            xProfile: .precise,
+            ySensitivity: 1,
+            yProfile: .precise
+        ))
+
+        XCTAssertEqual(output.xMIDIDelta, 90)
+        XCTAssertEqual(output.yMIDIDelta, -120)
+        XCTAssertEqual(Double(output.xMIDIDelta) / Double(-output.yMIDIDelta), 0.75, accuracy: 0.001)
+    }
+}
