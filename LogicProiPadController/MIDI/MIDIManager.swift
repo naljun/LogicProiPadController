@@ -34,7 +34,9 @@ struct MIDIPacketListDecoder {
 @MainActor
 final class MIDIManager: ObservableObject {
     @Published private(set) var destinations: [MIDIDestination] = []
-    @Published var selectedDestinationID: MIDIEndpointRef?
+    @Published var selectedDestinationID: MIDIEndpointRef? {
+        didSet { updateMIDIInputConnection() }
+    }
     @Published private(set) var isNetworkSessionEnabled = false
     @Published private(set) var networkConnectionCount = 0
     @Published private(set) var isMCUInputConnected = false
@@ -52,16 +54,27 @@ final class MIDIManager: ObservableObject {
     private var mcuParser = MCUMessageParser()
     private var genericMIDIParser = GenericMIDIParser()
     private var touchedMCUSlots: Set<Int> = []
+    private var isMIDIActive = true
 
     var selectedDestination: MIDIDestination? {
         destinations.first { $0.id == selectedDestinationID }
     }
 
     var isMCUReady: Bool {
-        guard selectedDestinationID == networkSession.destinationEndpoint() else { return false }
-        return networkSession.isEnabled
-            && networkConnectionCount > 0
-            && isMCUInputConnected
+        guard selectedDestinationID != nil, isMCUInputConnected else { return false }
+        if selectedDestinationID == networkSession.destinationEndpoint() {
+            return networkSession.isEnabled && networkConnectionCount > 0
+        }
+        return true
+    }
+
+    var connectionDescription: String {
+        guard let selectedDestination else { return "Select MIDI Output" }
+        if selectedDestination.id == networkSession.destinationEndpoint() {
+            guard networkConnectionCount > 0 else { return "Waiting for Mac" }
+            return isMCUReady ? "Network MIDI Bidirectional" : "Waiting for Network MIDI input"
+        }
+        return isMCUReady ? "USB MIDI Bidirectional" : "Waiting for USB MIDI input"
     }
 
     init() {
@@ -109,6 +122,7 @@ final class MIDIManager: ObservableObject {
     }
 
     func setNetworkSessionEnabled(_ isEnabled: Bool) {
+        isMIDIActive = isEnabled
         if !isEnabled {
             endMCUTouch()
             mcuState.resetForBankChange()
@@ -118,7 +132,7 @@ final class MIDIManager: ObservableObject {
         }
         networkSession.connectionPolicy = .anyone
         networkSession.isEnabled = isEnabled
-        updateMCUInputConnection()
+        updateMIDIInputConnection()
         refreshNetworkState()
     }
 
@@ -142,6 +156,7 @@ final class MIDIManager: ObservableObject {
         } else {
             selectedDestinationID = destinations.first?.id
         }
+        updateMIDIInputConnection()
     }
 
     func sendRelativeCC(controller: UInt8, delta: Int) {
@@ -249,26 +264,41 @@ final class MIDIManager: ObservableObject {
         if networkConnectionCount == 0 {
             genericFeedbackValues.removeAll()
         }
-        updateMCUInputConnection()
+        updateMIDIInputConnection()
         refreshDestinations()
     }
 
-    private func updateMCUInputConnection() {
+    private func updateMIDIInputConnection() {
         guard inputPort != 0 else { return }
-        let source = networkSession.sourceEndpoint()
+        let source = matchingInputSource()
 
-        if connectedInputSource != 0, (!networkSession.isEnabled || connectedInputSource != source) {
+        if connectedInputSource != 0, (!isMIDIActive || connectedInputSource != source) {
             MIDIPortDisconnectSource(inputPort, connectedInputSource)
             connectedInputSource = 0
         }
 
-        if networkSession.isEnabled, source != 0, connectedInputSource == 0 {
+        if isMIDIActive, source != 0, connectedInputSource == 0 {
             let status = MIDIPortConnectSource(inputPort, source, nil)
             if status == noErr {
                 connectedInputSource = source
             }
         }
         isMCUInputConnected = connectedInputSource != 0
+    }
+
+    private func matchingInputSource() -> MIDIEndpointRef {
+        guard let selectedDestination else { return 0 }
+        if selectedDestination.id == networkSession.destinationEndpoint() {
+            return networkSession.isEnabled ? networkSession.sourceEndpoint() : 0
+        }
+
+        for index in 0..<MIDIGetNumberOfSources() {
+            let source = MIDIGetSource(index)
+            if source != 0, Self.endpointName(source) == selectedDestination.name {
+                return source
+            }
+        }
+        return 0
     }
 
     private func receiveMCUBytes(_ bytes: [UInt8]) {

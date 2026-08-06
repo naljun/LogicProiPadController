@@ -2,7 +2,7 @@
 
 ## 상태
 
-- 상태: 설계 및 USB 가능성 검증 준비
+- 상태: U0 USB 양방향 검증 완료 — U1 Mac Bridge 준비
 - 시작일: 2026-08-06
 - 선행 결과: LogicPad 직접 OSC 사용자 경로 검증 실패
 
@@ -62,10 +62,12 @@ Mac Bridge
 
 ### U0 — IDAM 실기 검증
 
-- [ ] USB 연결 후 Audio MIDI Setup에서 iPad를 활성화할 수 있다.
-- [ ] iPad 앱에서 IDAM source/destination을 식별할 수 있다.
-- [ ] Wi-Fi와 Network MIDI를 끈 상태에서 Mac과 iPad가 raw MIDI를 양방향 교환한다.
+- [x] USB 연결 후 Audio MIDI Setup에서 iPad를 활성화할 수 있다.
+- [x] Mac과 iPad 앱에서 IDAM source/destination을 식별할 수 있다.
+- [x] Wi-Fi와 Network MIDI를 끈 상태에서 Mac과 iPad가 raw MIDI를 양방향 교환한다.
 - 실패하면 Bridge 전체 구현 전에 원인과 지원 범위를 다시 결정한다.
+
+실기 기록: Mac Core MIDI에 `iPad` source/destination이 생성됐고, iPad의 `IDAM MIDI Host` destination을 선택한 뒤 Wi-Fi를 끈 상태에서 CC1/CC11 연속값이 Mac에 수신됐다. 반대 방향으로 Mac이 보낸 MCU CH1 fader `E0 00 40`도 iPad의 값과 막대를 이동시켰다.
 
 ### U1 — Mac Bridge 최소 골격
 

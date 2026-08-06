@@ -24,7 +24,7 @@ struct MCUMixerView: View {
                 .fill(statusColor)
                 .frame(width: 10, height: 10)
 
-            Text("MCU Network MIDI")
+            Text("MCU MIDI")
                 .font(.headline)
 
             Text(statusText)
@@ -55,9 +55,7 @@ struct MCUMixerView: View {
 
     private var statusText: String {
         guard midiManager.isNetworkSessionEnabled else { return "Off" }
-        guard midiManager.networkConnectionCount > 0 else { return "Waiting for Mac" }
-        guard midiManager.isMCUInputConnected else { return "Waiting for input" }
-        return midiManager.isMCUReady ? "Bidirectional" : "Select Network Session"
+        return midiManager.connectionDescription
     }
 
     private var channelGrid: some View {
