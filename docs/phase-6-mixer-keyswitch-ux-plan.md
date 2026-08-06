@@ -81,6 +81,7 @@
 
 - 2026-08-06: `generic/platform=iOS` 기기 빌드 성공 (`CODE_SIGNING_ALLOWED=NO`).
 - 2026-08-06: `Logic Controller - iPad Pro 11 M1` 시뮬레이터 전체 테스트 성공.
+- 2026-08-06: 연결된 11형 M1 iPad용 개발자 서명 빌드 및 앱 설치 성공. 레이아웃과 실제 MIDI 동작 확인은 P2/P3 실기 항목으로 남긴다.
 - Keyswitch 검증에는 legacy preset migration, 16셀 보존, Note encode/running-status Learn parse, Toggle/Key 및 일괄 Note Off 수명주기를 포함한다.
 
 ## 완료 조건
