@@ -152,8 +152,15 @@ final class MIDIManager: ObservableObject {
             )
         }
 
-        if let previousSelection,
-           destinations.contains(where: { $0.id == previousSelection }) {
+        let idamDestination = destinations.first {
+            $0.name.localizedCaseInsensitiveContains("IDAM")
+        }
+        let previousWasNetwork = previousSelection == networkSession.destinationEndpoint()
+
+        if (previousSelection == nil || previousWasNetwork), let idamDestination {
+            selectedDestinationID = idamDestination.id
+        } else if let previousSelection,
+                  destinations.contains(where: { $0.id == previousSelection }) {
             selectedDestinationID = previousSelection
         } else if networkSession.isEnabled,
                   destinations.contains(where: { $0.id == networkSession.destinationEndpoint() }) {

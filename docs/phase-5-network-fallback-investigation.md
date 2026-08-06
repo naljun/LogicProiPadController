@@ -170,6 +170,28 @@ N1로 사용할 endpoint가 없다면 다음 방식으로 진행한다.
 - iPad의 선택 destination도 USB 분리 시 Network, USB 복구 시 IDAM으로 전환되는지 확인한다.
 - Bridge가 없거나 handshake가 만료되면 iPad의 기존 raw Network MCU 호환 동작이 유지되는지 검증한다.
 
+전환 설계:
+
+- Bridge의 Logic 피드백은 USB/IDAM이 있으면 USB, 없으면 ACK가 유지되는 Network를 사용한다.
+- iPad의 전송 destination도 IDAM이 나타나면 기존 Network에서 IDAM으로 전환한다.
+- IDAM이 사라지면 Network session destination으로 복귀한다.
+- 사용자가 선택한 Network/IDAM 이외의 일반 MIDI destination은 자동 전환 대상에서 제외한다.
+
+실기 결과: 핵심 전환 통과
+
+- Network 연결을 유지한 채 USB를 연결하고 Audio MIDI 설정에서 iPad를 활성화했다.
+- iPad MIDI Output이 `IDAM MIDI Host`로 자동 변경됐다.
+- USB 우선 상태에서 MCU Mixer와 CC Lab이 동시에 정상 작동했다.
+- USB를 분리하자 iPad MIDI Output이 Network session destination으로 자동 복귀했다.
+- Logic Mackie Control 입출력 포트를 변경하지 않고 Bridge가 `Network MIDI Connected`로 복귀했다.
+- Network 복귀 후 MCU Mixer와 CC Lab이 모두 정상 작동했다.
+- 실제 M1 11형 iPad에서 사용자가 두 방향 전환 모두 정상임을 확인했다.
+
+남은 호환성 확인:
+
+- Bridge handshake 만료 후 raw Network MCU 복귀 코드는 유지되어 있다.
+- 이 항목의 실제 검증에는 Bridge 종료와 Logic Mackie Control 포트의 임시 Network 전환이 필요하므로 핵심 자동 fallback 검증과 분리한다.
+
 ## 다음 작업 범위
 
 다음 순서로 작업한다.
@@ -182,4 +204,4 @@ N1로 사용할 endpoint가 없다면 다음 방식으로 진행한다.
 
 ## 현재 결론
 
-Audio MIDI 설정이 제공하는 시스템 RTP source/destination 쌍을 사용해 Bridge Network fallback이 양방향으로 작동한다. 프로세스별 `MIDINetworkSession.default()`나 Bonjour 직접 연결은 필요하지 않았다. 남은 작업은 USB와 Network가 동시에 존재할 때 USB 우선 전송, USB 분리 후 Network 복귀, handshake 만료 시 raw Network 호환 동작을 N3에서 검증하는 것이다.
+Audio MIDI 설정이 제공하는 시스템 RTP source/destination 쌍을 사용해 Bridge Network fallback이 양방향으로 작동한다. 프로세스별 `MIDINetworkSession.default()`나 Bonjour 직접 연결은 필요하지 않았다. USB 우선 전송과 USB 분리 후 Network 자동 복귀도 실제 기기에서 통과했다. 핵심 U5 목표는 완료됐으며, Bridge를 사용하지 않는 기존 raw Network MCU 호환성의 별도 실기 확인만 남아 있다.

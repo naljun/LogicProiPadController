@@ -2,7 +2,7 @@
 
 ## 상태
 
-- 상태: U0~U4 완료 — U5 USB 우선 Network fallback 구현 중
+- 상태: U0~U5 핵심 경로 구현 및 실제 M1 iPad 검증 완료 — raw Network 호환성 별도 확인 남음
 - 시작일: 2026-08-06
 - 선행 결과: LogicPad 직접 OSC 사용자 경로 검증 실패
 
@@ -107,8 +107,8 @@ IDAM 정책: 케이블을 물리적으로 다시 연결한 뒤 macOS Audio MIDI 
 - [x] Logic Mackie Control 입출력을 Bridge의 MCU 가상 포트에 계속 고정한다.
 - [x] Bridge가 USB/IDAM과 Network MIDI source/destination을 동시에 감시한다.
 - [x] Bridge handshake를 받은 Network transport에서 iPad가 lane 프레임을 사용한다.
-- [ ] USB와 Network가 모두 있으면 USB를 피드백 우선 경로로 사용한다.
-- [ ] USB가 끊기면 Network MIDI로 전환하고 Logic Control Surface 설정을 바꾸지 않는다.
+- [x] USB와 Network가 모두 있으면 USB를 피드백 우선 경로로 사용한다.
+- [x] USB가 끊기면 Network MIDI로 전환하고 Logic Control Surface 설정을 바꾸지 않는다.
 - [ ] Bridge handshake가 만료되면 기존 Network MIDI 직접 연결은 raw MCU 방식으로 복귀한다.
 
 ## 이번 변경 범위
