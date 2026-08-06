@@ -24,10 +24,6 @@
 		01000000000000000000000F /* CCLabModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000011 /* CCLabModel.swift */; };
 		010000000000000000000010 /* CCLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000012 /* CCLabView.swift */; };
 		010000000000000000000011 /* CCLabTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000013 /* CCLabTests.swift */; };
-		010000000000000000000012 /* OSCProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000014 /* OSCProtocol.swift */; };
-		010000000000000000000013 /* OSCManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000015 /* OSCManager.swift */; };
-		010000000000000000000014 /* OSCLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000016 /* OSCLabView.swift */; };
-		010000000000000000000015 /* OSCProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000017 /* OSCProtocolTests.swift */; };
 		010000000000000000000016 /* BridgeFrameCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000018 /* BridgeFrameCodec.swift */; };
 /* End PBXBuildFile section */
 
@@ -61,10 +57,6 @@
 		020000000000000000000011 /* CCLabModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CCLabModel.swift; sourceTree = "<group>"; };
 		020000000000000000000012 /* CCLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CCLabView.swift; sourceTree = "<group>"; };
 		020000000000000000000013 /* CCLabTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CCLabTests.swift; sourceTree = "<group>"; };
-		020000000000000000000014 /* OSCProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSCProtocol.swift; sourceTree = "<group>"; };
-		020000000000000000000015 /* OSCManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSCManager.swift; sourceTree = "<group>"; };
-		020000000000000000000016 /* OSCLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSCLabView.swift; sourceTree = "<group>"; };
-		020000000000000000000017 /* OSCProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSCProtocolTests.swift; sourceTree = "<group>"; };
 		020000000000000000000018 /* BridgeFrameCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BridgeFrameCodec.swift; path = MacBridge/Sources/BridgeProtocol/BridgeFrameCodec.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
@@ -104,7 +96,6 @@
 				050000000000000000000003 /* App */,
 				050000000000000000000004 /* Features */,
 				050000000000000000000006 /* MIDI */,
-				05000000000000000000000D /* OSC */,
 			);
 			path = LogicProiPadController;
 			sourceTree = "<group>";
@@ -124,7 +115,6 @@
 				050000000000000000000005 /* RelativeFader */,
 				05000000000000000000000A /* MCUMixer */,
 				05000000000000000000000B /* CCLab */,
-				05000000000000000000000C /* OSCLab */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -157,7 +147,6 @@
 				02000000000000000000000B /* RelativeMIDIEncoderTests.swift */,
 				02000000000000000000000F /* MCUProtocolTests.swift */,
 				020000000000000000000013 /* CCLabTests.swift */,
-				020000000000000000000017 /* OSCProtocolTests.swift */,
 			);
 			path = LogicProiPadControllerTests;
 			sourceTree = "<group>";
@@ -194,23 +183,6 @@
 				020000000000000000000012 /* CCLabView.swift */,
 			);
 			path = CCLab;
-			sourceTree = "<group>";
-		};
-		05000000000000000000000C /* OSCLab */ = {
-			isa = PBXGroup;
-			children = (
-				020000000000000000000016 /* OSCLabView.swift */,
-			);
-			path = OSCLab;
-			sourceTree = "<group>";
-		};
-		05000000000000000000000D /* OSC */ = {
-			isa = PBXGroup;
-			children = (
-				020000000000000000000014 /* OSCProtocol.swift */,
-				020000000000000000000015 /* OSCManager.swift */,
-			);
-			path = OSC;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -323,9 +295,6 @@
 				01000000000000000000000E /* GenericMIDIProtocol.swift in Sources */,
 				01000000000000000000000F /* CCLabModel.swift in Sources */,
 				010000000000000000000010 /* CCLabView.swift in Sources */,
-				010000000000000000000012 /* OSCProtocol.swift in Sources */,
-				010000000000000000000013 /* OSCManager.swift in Sources */,
-				010000000000000000000014 /* OSCLabView.swift in Sources */,
 				010000000000000000000016 /* BridgeFrameCodec.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -338,7 +307,6 @@
 				010000000000000000000009 /* RelativeMIDIEncoderTests.swift in Sources */,
 				01000000000000000000000D /* MCUProtocolTests.swift in Sources */,
 				010000000000000000000011 /* CCLabTests.swift in Sources */,
-				010000000000000000000015 /* OSCProtocolTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

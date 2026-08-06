@@ -20,7 +20,6 @@ Logic Pro의 현재 값을 덮어쓰지 않고 손가락 이동량만 전송하�
 - CC Lab 4개 세로 상대 패드와 상대 XY 패드
 - MIDI 채널별 CC/Pitch Bend Assign, Logic 절대 피드백 및 프리셋
 - CC Hold/Return과 XY 크로스헤어
-- Logic OSC 전환 검증용 1채널 상대 볼륨 Lab
 
 ## CC Lab 연결
 
@@ -66,13 +65,7 @@ CC Assign의 기본 `Output`은 `Instrument`다. 제스처는 상대 방식 그�
 
 프리셋은 `Save`, `Save As`, `Rename`, `Delete`로 관리한다. CC는 기본적으로 손을 놓은 현재 위치를 유지하며 Assign에서 Return을 명시적으로 켠 경우에만 지정값으로 복귀한다. 상세 구현과 검증은 [Phase 3 CC Lab 멀티패드·XY·프리셋 계획](docs/phase-3-cc-lab-multipad-plan.md)에 기록한다.
 
-## OSC Mixer 검증
-
-`OSC Lab`은 MCU를 제거하기 전 Logic의 공식 UDP/IPv4 OSC 제어와 피드백을 1채널로 검증한다. 앱에서 Mac의 IPv4 주소, Logic 수신 포트(기본 `9000`)와 iPad 피드백 포트(기본 `9001`)를 입력한다.
-
-실제 검증에서 앱의 Bonjour 광고와 LogicPad 장치 연결은 성공했지만, Logic의 내장 LogicPad 플러그인이 앱의 사용자 `/lpic/...` 경로에 반응하지 않았다. 따라서 직접 OSC Mixer 확장은 중단하고 기존 MCU Mixer를 유지한다.
-
-MCU Mixer와 CC Lab 악기 MIDI를 동시에 사용하기 위한 다음 경로는 Mac MIDI Bridge의 포트 분리다. 상세 검증 결과는 [Phase 4 OSC Mixer 검증 계획](docs/phase-4-osc-mixer-validation-plan.md)에 기록한다.
+실패한 OSC Mixer 검증 구현은 앱에서 제거했다. 당시 결과는 [Phase 4 OSC Mixer 검증 계획](docs/phase-4-osc-mixer-validation-plan.md)에 이력으로 보존한다.
 
 다음 구현에서는 Wi-Fi 없이 USB/IDAM만으로도 전체 기능을 사용할 수 있게 한다. Mac Bridge가 MCU와 Instrument 가상 MIDI 포트를 분리하는 단계별 목표와 실기 검증 기준은 [Phase 5 Mac MIDI Bridge 및 USB 연결 계획](docs/phase-5-mac-bridge-usb-plan.md)에 기록한다.
 
